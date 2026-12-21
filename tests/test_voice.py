@@ -53,3 +53,20 @@ def test_voice_auth_limits_and_transcript(tmp_path, monkeypatch):
         "/api/voice/transcribe", headers=headers, content=b"x"
     ).json() == {"transcript": "order paneer"}
     assert client.get("/api/cart", headers=headers).json()["total"] == 0
+
+    attempts = []
+
+    async def busy_then_ready(self, url, **kwargs):
+        attempts.append(1)
+        if len(attempts) == 1:
+            return httpx.Response(503, request=httpx.Request("POST", url))
+        return await mock_post(self, url, **kwargs)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", busy_then_ready)
+    assert (
+        client.post("/api/voice/transcribe", headers=headers, content=b"x").json()[
+            "transcript"
+        ]
+        == "order paneer"
+    )
+    assert len(attempts) == 2

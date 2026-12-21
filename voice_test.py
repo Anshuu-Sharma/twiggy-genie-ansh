@@ -22,10 +22,13 @@ def verify(url):
         )
         with page.expect_response(
             lambda response: response.url.endswith("/api/voice/transcribe"),
-            timeout=60000,
+            timeout=90000,
         ) as upload:
             page.get_by_role("button", name="Transcribe recording").click()
-        assert upload.value.ok, (upload.value.status, upload.value.text()[:300])
+        if not upload.value.ok:
+            status = page.locator("#dialogContent [role=status]")
+            expect(status).not_to_be_empty(timeout=10000)
+            raise AssertionError((upload.value.status, status.inner_text()))
         expect(page.locator("#modal")).not_to_be_visible(timeout=45000)
         transcript = page.locator("#message").input_value()
         assert "vegetarian" in transcript.lower() and (

@@ -54,22 +54,41 @@ async def transcribe(request: Request):
         ],
         "generationConfig": {"temperature": 0, "maxOutputTokens": 200},
     }
-    try:
-        async with httpx.AsyncClient(timeout=25) as client:
-            response = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": token},
-                json=body,
-            )
-            response.raise_for_status()
-            parts = response.json()["candidates"][0]["content"]["parts"]
-            transcript = " ".join(
-                p["text"] for p in parts if p.get("text") and not p.get("thought")
-            ).strip()
-    except (httpx.HTTPError, KeyError, IndexError, ValueError):
-        raise HTTPException(
-            502, "Could not transcribe this clip. Retry or type your order."
-        ) from None
+    async with httpx.AsyncClient(timeout=httpx.Timeout(32, connect=6)) as client:
+        for attempt in range(2):
+            try:
+                response = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": token},
+                    json=body,
+                )
+                response.raise_for_status()
+                parts = response.json()["candidates"][0]["content"]["parts"]
+                transcript = " ".join(
+                    p["text"] for p in parts if p.get("text") and not p.get("thought")
+                ).strip()
+                break
+            except httpx.HTTPStatusError as error:
+                code = error.response.status_code
+                if code == 429:
+                    raise HTTPException(
+                        429,
+                        "Gemini's transcription quota is temporarily unavailable. Try browser dictation or type your order.",
+                    ) from None
+                if code < 500:
+                    raise HTTPException(
+                        422,
+                        f"Gemini could not read this recording (provider status {code}). Try a short WAV clip.",
+                    ) from None
+                message = f"Transcription service unavailable (provider status {code})."
+            except httpx.RequestError as error:
+                message = f"Could not reach the transcription service ({type(error).__name__})."
+            except (KeyError, IndexError, ValueError):
+                raise HTTPException(
+                    422, "No transcript returned. Try a clearer or shorter recording."
+                ) from None
+            if attempt or not reserve_model_call():
+                raise HTTPException(503, message + " Retry or use browser dictation.")
     if not transcript:
         raise HTTPException(422, "No speech detected.")
     return {"transcript": transcript[:1500]}

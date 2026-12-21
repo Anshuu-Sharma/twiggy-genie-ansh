@@ -1,4 +1,4 @@
-# Twiggy Genie
+﻿# Twiggy Genie
 
 Ask for a spicy vegetarian meal under ₹300, within 30 minutes, without peanuts. Genie checks the official catalog, shows the cart and waits for approval. Orders are simulated. [Open the live app](https://twiggy-genie-ansh.vercel.app) · [Remote MCP endpoint](https://twiggy-genie-ansh.vercel.app/mcp) · [HTTP API schema](https://twiggy-genie-ansh.vercel.app/docs)
 
@@ -95,7 +95,7 @@ Browser testing uses installed Chrome on Windows and Playwright Chromium elsewhe
 | Task success | 40 / 40 |
 | Measured constraint violations | 0 |
 | Average tool calls per task, including checkout follow-ups | 3.27 |
-| Average and p95 wall-clock time | 2.160 s mean, 3.277 s at the 95th percentile |
+| Average and p95 wall-clock time | 1.974 s mean, 3.176 s at the 95th percentile |
 | Model inference cost for these 40 tasks | $0. The structured path handled the suite. Hosting cost is excluded. |
 
 [Production report](eval-live.json) · [Architecture and data model](ARCHITECTURE.md) · [Build and verification record](IMPLEMENTATION.md) · [Walkthrough notes](WALKTHROUGH.md)
