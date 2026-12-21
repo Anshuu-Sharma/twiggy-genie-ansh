@@ -11,8 +11,23 @@ import httpx
 from pydantic import BaseModel, Field
 
 import commerce as c
+from ordering_language import (
+    exclusions,
+    money_and_time,
+    normalize_numbers,
+    personal_allergens,
+    portion_count,
+)
 from protocol import invoke
-from store import Diet, Problem, connect, reserve_model_call, user
+from store import (
+    Diet,
+    Problem,
+    connect,
+    declare_meal_rules,
+    meal_rules,
+    reserve_model_call,
+    user,
+)
 
 
 def moment():
@@ -103,32 +118,15 @@ async def interpret(text):
         return {}
 
 
-def number(text, regex):
-    m = re.search(regex, text)
-    return int(m[1]) if m else None
-
-
-def quantity(t):
-    if re.search(r"\b(two|do|twice|double)\b", t):
-        return 2
-    if re.search(r"\b(three|teen)\b", t):
-        return 3
-    return (
-        number(
-            t,
-            r"(?:^|order |add |for |make it |quantity |get |x)(\d{1,2})\b(?!\s*(?:min|rs|rup))",
-        )
-        or 1
-    )
-
-
 def normalize_request(text):
-    text = text.strip().casefold().strip(" .?!").replace(",", "")
+    text = text.strip().casefold().strip(" .?!")
     for original, replacement in [
         ("shakahari", "vegetarian"),
         ("bina ", "without "),
         ("tees minute", "30 minutes"),
         ("aadhe ghante", "30 minutes"),
+        ("half an hour", "30 minutes"),
+        ("half hour", "30 minutes"),
         ("kam mirch", "mild"),
         ("zyada mirch", "spicy"),
         ("mujhe do plate", "order two"),
@@ -136,21 +134,32 @@ def normalize_request(text):
         ("order kar do", "order"),
     ]:
         text = text.replace(original, replacement)
+    hindi = {
+        "ek": 1,
+        "do": 2,
+        "teen": 3,
+        "chaar": 4,
+        "char": 4,
+        "paanch": 5,
+        "panch": 5,
+        "chhe": 6,
+        "saat": 7,
+        "aath": 8,
+        "nau": 9,
+        "das": 10,
+    }
+    text = re.sub(
+        r"\b(ek|do|teen|chaar|char|paanch|panch|chhe|saat|aath|nau|das)\s+(sau|hazaar|hazar)\b",
+        lambda m: str(hindi[m[1]] * (100 if m[2] == "sau" else 1000)),
+        text,
+    )
+    text = normalize_numbers(text)
     return re.sub(r"(\d+)\s*(?:rupaye|rupees|rs)?\s*se kam", r"under \1", text)
 
 
 def constraints(t, old):
     fields = dict(old)
-    price = number(
-        t,
-        r"(?:under|below|less than|within|budget(?: of)?|up to|max|₹|rs\.?)\s*(?:₹|rs\.?)?\s*(\d+)(?!\d|\s*min)",
-    )
-    if price is not None:
-        fields["max_price"] = max(
-            0, price - int(bool(re.search(r"under|below|less than", t)))
-        )
-    if n := number(t, r"(\d+)\s*(?:min|minute)"):
-        fields["max_eta"] = n
+    fields.update(money_and_time(t))
     if "jain" in t:
         fields["diet"] = "jain"
     elif re.search(r"\beggetarian", t):
@@ -161,34 +170,14 @@ def constraints(t, old):
         fields.update(min_spice=1, max_spice=3)
     elif re.search("spicy|teekha|tikha|teekhi", t):
         fields.update(min_spice=4, max_spice=5)
-    avoid = set(fields.get("allergens", []))
-    variants = {
-        "peanut": "peanuts?|groundnuts?|moongfali",
-        "egg": "eggs?",
-        "dairy": "dairy|milk",
-        "tree_nut": "tree nuts?|cashews?|almonds?",
-        "soy": "soy|soya",
-        "gluten": "gluten|wheat",
-        "shellfish": "shellfish|prawns?|shrimp|crab",
-    }
-    for allergen, words in variants.items():
-        if re.search(
-            r"(?:no |free of |without |avoid |allerg\w* |nahi |exclude )[^,.]{0,24}\b(?:"
-            + words
-            + r")\b|\b(?:"
-            + words
-            + r")[- ](?:free|nahi|allergy)",
-            t,
-        ):
-            avoid.add(allergen)
-    if re.search(r"\b(no nuts|nut[- ]free|nuts? allergy)\b", t):
-        avoid.update(["tree_nut", "peanut"])
-    fields["allergens"] = sorted(avoid)
+    avoid, _, _ = exclusions(t)
+    fields["allergens"] = sorted(set(fields.get("allergens", [])) | set(avoid))
     return fields
 
 
 def keywords(t):
-    t = re.sub(r"(without|no|allergic to|avoid)\s+\w+|\w+[- ]free|non[- ]?veg", "", t)
+    _, _, t = exclusions(t)
+    t = re.sub(r"non[- ]?veg", "", t)
     t = re.sub(r"\bbiryanis\b", "biryani", t)
     names = {
         word.lower()
@@ -253,6 +242,7 @@ class Turn:
         self.state, self.profile = record["chat"], record["profile"]
         self.calls = 0
         self.model = False
+        self.saved_allergens = []
 
     async def call(self, name, **args):
         self.calls += 1
@@ -306,7 +296,36 @@ class Turn:
         if action == "reset":
             s.clear()
             return dict(kind="reset", text="")
+        changes = constraints(t, {}) if action == "chat" else {}
+        changes = {
+            k: v
+            for k, v in changes.items()
+            if k in {"allergens", "diet", "max_price", "max_eta"} and v != []
+        }
+        personal = []
+        if action == "chat" and t not in {"no", "nope", "nahi", "never mind"}:
+            _, unverified, _ = exclusions(t)
+            personal = personal_allergens(t)
+            if s.get("awaiting_allergen") and not changes and not unverified:
+                known, unknown, _ = exclusions("avoid " + t)
+                if known and not unknown:
+                    changes["allergens"] = known
+                    if s["awaiting_allergen"] == "personal":
+                        personal = known
+            if personal:
+                changes["allergens"] = sorted(
+                    set(changes.get("allergens", [])) | set(personal)
+                )
+            if re.search(r"\bvegan\b", t):
+                unverified.append("vegan ingredients")
+            if unverified:
+                changes["unverified"] = unverified
+        self.saved_allergens = sorted(set(personal) - set(self.profile["allergens"]))
+        active = declare_meal_rules(self.uid, changes, personal)
+        if "unspecified ingredient" not in active.get("unverified", []):
+            s.pop("awaiting_allergen", None)
         pending = s.pop("pending", None)
+
         if confirmation_id and (
             not pending or confirmation_id != pending["confirmation_id"]
         ):
@@ -362,10 +381,21 @@ class Turn:
             return dict(
                 kind="declined", text="Nothing placed. You can keep editing your cart."
             )
-        if re.search(r"\b(?:sesame|mustard|celery|lupin|sulphites?|fish allergy)\b", t):
+        if changes.get("unverified"):
+            missing = changes["unverified"]
+            if missing == ["unspecified ingredient"]:
+                s["awaiting_allergen"] = (
+                    "personal" if re.search(r"\b(?:i have|my)\b", t) else "meal"
+                )
+                return dict(
+                    kind="clarify",
+                    text="Which ingredient do you need to avoid? I’ll pause checkout until you tell me.",
+                )
             return dict(
                 kind="refuse",
-                text="The catalog cannot verify that ingredient restriction. I can’t recommend a meal for it.",
+                text="The catalog lacks enough ingredient information to check "
+                + ", ".join(missing)
+                + ". I can’t recommend or check out this meal.",
             )
         if action in ("cancel", "track") or re.search(
             r"track|where.*order|order status|cancel.*order", t
@@ -403,9 +433,29 @@ class Turn:
             )
             s.clear()
             return dict(kind="edited", text="Cart cleared.")
-        fields = constraints(t, s.get("fields", {}))
+        fields = {
+            k: v
+            for k, v in s.get("fields", {}).items()
+            if k in {"min_spice", "max_spice"}
+        }
+        if action == "chat":
+            fields.update(
+                {
+                    k: v
+                    for k, v in constraints(t, {}).items()
+                    if k in {"min_spice", "max_spice"}
+                }
+            )
+        fields.update(
+            {
+                k: v
+                for k, v in active.items()
+                if k in {"allergens", "diet", "max_price", "max_eta"}
+            }
+        )
+        fields.setdefault("allergens", [])
         s["fields"] = fields
-        amount = quantity(t)
+        amount = portion_count(t)
         offered = s.get("offers", [])
         choose = re.search(r"\b(first|second|third|1st|2nd|3rd)\b", t)
         if choose and offered:
@@ -615,6 +665,11 @@ class Turn:
             for k in ["max_price", "max_eta"]:
                 if k in proposal:
                     fields[k] = min(fields.get(k, 10**9), proposal[k])
+            if any(k in proposal for k in ("max_price", "max_eta")):
+                declare_meal_rules(
+                    self.uid,
+                    {k: fields[k] for k in ("max_price", "max_eta") if k in proposal},
+                )
             amount = proposal.get("quantity", amount)
         args = dict(
             fields, query=requested, cuisine=cuisine, quantity=amount, limit=500
@@ -736,10 +791,15 @@ class Turn:
             result = await self.run(*args)
         except Problem as e:
             result = dict(kind="error", text=str(e))
+        if self.saved_allergens:
+            names = ", ".join(a.replace("_", " ") for a in self.saved_allergens)
+            result["text"] += f" I’ve saved {names} in your allergen preferences."
         with connect(True) as db:
             db.execute(
                 "UPDATE users SET chat=? WHERE id=?", (json.dumps(self.state), self.uid)
             )
+            rules = meal_rules(db, self.uid)
+            profile = user(db, self.uid)["profile"]
         for chunk in re.findall(r"\S+\s*", result["text"]):
             await self.send("delta", chunk)
             await asyncio.sleep(0.018)
@@ -748,6 +808,8 @@ class Turn:
             result
             | {
                 "cart": c.view(self.uid).model_dump(),
+                "meal_rules": rules,
+                "profile": profile,
                 "calls": self.calls,
                 "model": self.model,
             },

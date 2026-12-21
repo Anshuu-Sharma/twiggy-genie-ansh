@@ -8,6 +8,8 @@ Open the app in an incognito window for a fresh, isolated guest. Select the city
 
 The account menu supports signup, login, speech output and copying the current account’s MCP URL and bearer token. To compare clients, copy the token from the account whose bag you want to see.
 
+The bag shows the active meal budget, ETA and exclusions. “No peanuts for this meal” applies to the bag across chat, MCP and shared edits. “I’m allergic to peanuts” also saves peanut in Preferences and Genie tells you it did so. You can edit saved allergens in Preferences. For an ingredient absent from the dataset, such as sesame, Genie pauses ordering because it cannot verify the request.
+
 For voice input, use the microphone for browser dictation or choose **Account → Transcribe a voice recording**. Submitting a recording sends it to Gemini for transcription. Review the editable transcript and press Send. The server processes the clip in memory. Audio transcription shares the project's daily Gemini limit.
 
 | Shared test login | Password | Initial profile |
@@ -81,6 +83,7 @@ With the local server on port 8765 and the virtual environment active:
 ```sh
 python -m pytest -q
 python verify_mcp.py
+python verify_meal_safety.py
 python evaluate.py --output eval-results.json
 python journey_test.py
 python browser_test.py
@@ -89,6 +92,8 @@ python browser_test.py
 Browser testing uses installed Chrome on Windows and Playwright Chromium elsewhere. Install Chromium using `python -m playwright install chromium` when needed. Pass `--url` to the MCP, evaluation and journey scripts for remote checks. Set `TEST_URL` for browser checks. With a configured model, add `--require-model` to the journey test. Headless testing exercises speech API callbacks with test doubles. Actual audio requires a supported browser, microphone access and available speech services.
 
 **Production evaluation, 22 December 2026.** The live run completed all 40 sample tasks with 0 measured constraint violations. Each task starts with a fresh account. “Success” includes an appropriate clarification, refusal or independently checked unavailable result. It does not imply 40 purchases. Exact timing, average tool usage and the per-case outcomes are in [eval-live.json](eval-live.json).
+
+The 40 cases contain 13 distinct request texts across different profiles. Separate regression journeys exercise new wording, a budget spelled out in rupees, a missing ingredient declaration, and a second client editing the same bag after a chat restriction. Reproduce those checks with `python verify_meal_safety.py --url https://twiggy-genie-ansh.vercel.app`.
 
 | Metric | Production run |
 | --- | --- |
@@ -112,6 +117,7 @@ The live audio test uploads a synthetic Windows-generated WAV through the UI, ve
 | Implementation | Codex wrote the Python services, MCP handlers, browser UI, database adapter and tests. | Ran the app locally, executed ownership and concurrency checks, connected the official Inspector and exercised desktop/mobile checkout. |
 | Fixes | Codex investigated bulk-order handling and model availability. | Replayed the failed official case, tested a high-value order through both approvals and made a real provider-backed search on the live URL. |
 | Runtime AI | Gemini proposes validated search arguments for unfamiliar wording. | Commerce validates eligibility. The model receives the user's request and has no order-placement or credential access. |
+| Additional regression testing | Codex found that “I can’t eat peanuts” could add peanut chikki and “under three hundred rupees” could request three portions. | Separate language tests and HTTP/MCP journeys check both failures and replay earlier checkout previews after a preference changes. |
 
 ## Deployment
 

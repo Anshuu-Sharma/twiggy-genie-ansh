@@ -126,7 +126,57 @@ def init():
             created REAL, snapshot TEXT NOT NULL, cancelled REAL);
         CREATE INDEX IF NOT EXISTS history ON orders(owner,created);
         CREATE TABLE IF NOT EXISTS daily_model_calls(day TEXT PRIMARY KEY, calls INTEGER NOT NULL);
+        CREATE TABLE IF NOT EXISTS meal_rules(owner TEXT PRIMARY KEY REFERENCES users(id), rules TEXT NOT NULL);
         """)
+
+
+def meal_rules(db, uid):
+    row = db.execute("SELECT rules FROM meal_rules WHERE owner=?", (uid,)).fetchone()
+    return json.loads(row["rules"]) if row else {}
+
+
+def declare_meal_rules(uid, changes, personal_allergens=()):
+    """Serialize declarations with cart writes and invalidate earlier approvals."""
+    with connect(bool(changes)) as db:
+        profile_changed = False
+        if changes:
+            current = user(db, uid)
+            if personal_allergens:
+                profile = current["profile"]
+                saved = sorted(set(profile["allergens"]).union(personal_allergens))
+                if saved != profile["allergens"]:
+                    profile["allergens"] = saved
+                    db.execute(
+                        "UPDATE users SET profile=? WHERE id=?",
+                        (json.dumps(profile), uid),
+                    )
+                    profile_changed = True
+        old = meal_rules(db, uid)
+        rules = old | changes
+        for name in ("allergens", "unverified"):
+            if name in changes:
+                combined = set(old.get(name, [])) | set(changes[name])
+                rules[name] = sorted(combined)
+        if changes.get("allergens") and "unspecified ingredient" in rules.get(
+            "unverified", []
+        ):
+            rules["unverified"] = [
+                v for v in rules["unverified"] if v != "unspecified ingredient"
+            ]
+        if "diet" in changes and "diet" in old:
+            order = ["nonveg", "eggetarian", "veg", "jain"]
+            rules["diet"] = max([old["diet"], changes["diet"]], key=order.index)
+        if rules != old:
+            db.execute(
+                "INSERT INTO meal_rules(owner,rules) VALUES(?,?) ON CONFLICT(owner) DO UPDATE SET rules=excluded.rules",
+                (uid, json.dumps(rules)),
+            )
+        if rules != old or profile_changed:
+            db.execute(
+                "UPDATE quotes SET expires=0 WHERE owner=? AND expires>?",
+                (uid, time.time()),
+            )
+        return rules
 
 
 def reserve_model_call():

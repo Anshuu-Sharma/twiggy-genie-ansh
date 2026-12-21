@@ -28,6 +28,8 @@ This document maps the official brief to the shipped prototype. The original pre
 
 ## Submission evidence
 
+The live bag displays its current dietary exclusions, budget and delivery limit. The additional regression script follows a restriction from a chat message through an independent MCP client, an existing review and a shared bag. It also checks that a missing allergen gets a clarifying question and an unsupported ingredient pauses ordering. See [the reproducible safety journeys](verify_meal_safety.py).
+
 - [Live app](https://twiggy-genie-ansh.vercel.app)
 - [Public repository](https://github.com/Immortal-CyberGuy/twiggy-genie-ansh)
 - [Production evaluation](eval-live.json)

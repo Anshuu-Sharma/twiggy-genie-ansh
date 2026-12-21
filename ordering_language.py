@@ -1,0 +1,225 @@
+"""Extract checkable meal restrictions before the agent chooses any tool."""
+
+import re
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
+
+SMALL = dict(
+    zip(
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(),
+        range(20),
+    )
+)
+SMALL.update(
+    dict(
+        zip(
+            "twenty thirty forty fifty sixty seventy eighty ninety".split(),
+            range(20, 100, 10),
+        )
+    )
+)
+SCALES = {"hundred": 100, "thousand": 1000, "lakh": 100000}
+NUM_WORD = "(?:" + "|".join((*SMALL, *SCALES)) + ")"
+NUM_PHRASE = re.compile(rf"\b{NUM_WORD}(?:[\s-]+(?:and\s+)?{NUM_WORD})*\b")
+
+
+def normalize_numbers(text):
+    text = re.sub(
+        r"(?<=\d),(?=\d)", "", text.casefold().replace("’", "'").replace("‘", "'")
+    )
+    text = re.sub(r"\b(?:an?|one)\s+(hundred|thousand|lakh)\b", r"one \1", text)
+
+    def convert(match):
+        if match[0] == "one":
+            numeric = re.search(
+                rf"(?:{CURRENCY}|{LIMIT})\s*$", text[: match.start()]
+            ) or re.match(rf"\s*(?:{CURRENCY}|{TIME_UNIT})\b", text[match.end() :])
+            return "1" if numeric else "one"
+        total = part = 0
+        for word in re.findall(r"[a-z]+", match[0]):
+            if word in SMALL:
+                part += SMALL[word]
+            elif word == "hundred":
+                part = max(part, 1) * 100
+            elif word in SCALES:
+                total += max(part, 1) * SCALES[word]
+                part = 0
+        return str(total + part)
+
+    return NUM_PHRASE.sub(convert, text)
+
+
+CURRENCY = r"(?:₹|rs\.?|inr|rupees?|rupaye|bucks)"
+LIMIT = r"(?:no more than|not more than|at most|up to|upto|within|(?:budget|spending limit|price limit|limit)(?:\s+(?:is|of|at))?|maximum(?: of)?|max|less than|below|under|cheaper than|<=|<)"
+AMOUNT = r"\d+(?:\.\d+)?"
+TIME_UNIT = (
+    r"(?:minutes?|mins?|hours?|hrs?|seconds?|people|portions?|servings?|plates?)"
+)
+PRICE = re.compile(
+    rf"(?<!\w)(?:(?P<limit>{LIMIT})\s*(?:{CURRENCY}\s*)?|(?P<currency>{CURRENCY})\s*)(?P<value>{AMOUNT})(?!\d|\.\d)(?!\s*{TIME_UNIT}\b)"
+)
+SUFFIX_PRICE = re.compile(
+    rf"\b(?P<value>{AMOUNT})\s*(?:{CURRENCY}\b(?:\s+(?:or less|max|maximum))?|(?:to spend|or less|max(?:imum)?|budget)\b)"
+)
+ETA = re.compile(
+    rf"(?P<limit>{LIMIT})?\s*(?P<value>{AMOUNT})\s*(?P<unit>minutes?|mins?|hours?|hrs?)\b"
+)
+
+
+def ceiling(value, qualifier):
+    strict = qualifier in {"under", "below", "less than", "cheaper than", "<"}
+    rounded = value.to_integral_value(rounding=ROUND_CEILING if strict else ROUND_FLOOR)
+    return max(0, int(rounded) - int(strict))
+
+
+def money_and_time(text):
+    prices = [ceiling(Decimal(m["value"]), m["limit"]) for m in PRICE.finditer(text)]
+    prices.extend(
+        ceiling(Decimal(m["value"]), None) for m in SUFFIX_PRICE.finditer(text)
+    )
+    times = [
+        ceiling(
+            Decimal(m["value"]) * (60 if m["unit"].startswith("h") else 1), m["limit"]
+        )
+        for m in ETA.finditer(text)
+    ]
+    result = {}
+    if prices:
+        result["max_price"] = min(prices)
+    if times:
+        result["max_eta"] = min(times)
+    return result
+
+
+def portion_count(text):
+    # Remove monetary and time expressions before interpreting a serving count.
+    rest = SUFFIX_PRICE.sub(" ", PRICE.sub(" ", ETA.sub(" ", text)))
+    n = r"(?P<n>\d+|one|do|teen)"
+    for pattern in (
+        rf"\b{n}\s+(?:plates?|servings?|portions?|people|persons?|guests?)\b",
+        rf"\b(?:order|add|get(?: me)?|for|make it|quantity(?: of)?|mujhe)\s+{n}\b",
+        rf"^{n}\s+(?!stars?\b)\w+",
+    ):
+        match = re.search(pattern, rest.strip())
+        if match:
+            word = match["n"]
+            return int(word) if word.isdigit() else {"one": 1, "do": 2, "teen": 3}[word]
+    return 2 if re.fullmatch("do kar|double it", rest.strip()) else 1
+
+
+# Aliases refer to the seven declarations present in the official catalog.
+ALLERGEN_WORDS = {
+    "tree_nut": r"tree[ _-]?nuts?|cashews?|almonds?|walnuts?|pistachios?|hazelnuts?|pecans?|badam|kaju",
+    "peanut": r"peanuts?|groundnuts?|moongfali|mungfali",
+    "dairy": r"dairy|milk(?: products?)?|lactose",
+    "egg": r"eggs?|anda",
+    "gluten": r"gluten|wheat",
+    "soy": r"soy(?:a)?(?:beans?)?",
+    "shellfish": r"shellfish|prawns?|shrimps?|crabs?|lobsters?",
+    "nuts": r"nuts?",
+}
+INGREDIENT = re.compile(
+    r"\b(?:"
+    + "|".join(f"(?P<{name}>{words})" for name, words in ALLERGEN_WORDS.items())
+    + r")\b"
+)
+PREFIX = re.compile(
+    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
+    re.I,
+)
+END = re.compile(
+    r"[.;!?]|\b(?:so|but|under|below|within|because|budget|please|today|tonight|this time|for this meal|less than|that arrives|(?:and\s+)?(?:i(?:'m)?|order|find|show|suggest|give|get|add|deliver|make|looking)\b|in (?:my|the|this|any) (?:food|meal|dish|order)|for (?:me|my|lunch|dinner|breakfast))\b"
+)
+SUFFIX = re.compile(
+    r"\b([\w-]+(?:[ -]nuts?)?)\s*[- ](?:free|allerg(?:y|ies)|intoleran(?:t|ce)|sensitivity|nahi|(?:makes?|gets?) me sick|(?:is|are) (?:off[- ]limits|a no[- ]go))\b"
+)
+UNSPECIFIED = re.compile(
+    r"\b(?:have|has|severe|food|my|an?)\s+(?:food\s+)?allerg(?:y|ies)\b"
+)
+
+
+def exclusions(text):
+    """Return recognized exclusions, unverified terms, and the remaining dish request."""
+    avoid = set()
+    unknown = set()
+    spans = []
+
+    def record(term):
+        for match in INGREDIENT.finditer(term):
+            if match.lastgroup == "nuts":
+                avoid.update(("peanut", "tree_nut"))
+            else:
+                avoid.add(match.lastgroup)
+        residual = INGREDIENT.sub(" ", term)
+        residual = re.sub(
+            r"\b(?:and|or|any|all|also|even|at|of|with|anything|containing|traces?|products?|strictly|whatsoever|either|the|a|an)\b",
+            " ",
+            residual,
+        )
+        other = " ".join(re.findall(r"[\w]+", residual))
+        if other:
+            unknown.add(other[:60])
+        elif not INGREDIENT.search(term):
+            unknown.add("unspecified ingredient")
+
+    prefixes = list(PREFIX.finditer(text))
+    for index, m in enumerate(prefixes):
+        boundary = END.search(text, m.end())
+        end = boundary.start() if boundary else len(text)
+        if index + 1 < len(prefixes):
+            end = min(end, prefixes[index + 1].start())
+        clause = text[m.end() : end].strip(" ,")
+        if m[0].strip() == "no" and re.match(
+            r"(?:thanks|thank you|need|problem|changes)\b", clause
+        ):
+            continue
+        record(clause)
+        spans.append((m.start(), end))
+    for m in SUFFIX.finditer(text):
+        if any(a <= m.start() < b for a, b in spans):
+            continue
+        start = m.start()
+        while True:
+            preceding = re.search(
+                r"([\w-]+(?:[ -]nuts?)?)(,\s*(?:and\s+|or\s+)?|\s+(?:and|or)\s+)$",
+                text[:start],
+            )
+            if not preceding:
+                break
+            if not INGREDIENT.fullmatch(preceding[1]) and not re.search(
+                r"\b(?:and|or)\b", preceding[2]
+            ):
+                break
+            start = preceding.start()
+        term = text[start : m.end(1)]
+        if term in {"food", "severe", "an", "my", "any", "have"} and "allerg" in m[0]:
+            unknown.add("unspecified ingredient")
+        else:
+            record(term)
+        spans.append((start, m.end()))
+    if not spans and UNSPECIFIED.search(text):
+        unknown.add("unspecified ingredient")
+    clean = list(text)
+    for start, end in spans:
+        clean[start:end] = " " * (end - start)
+    return sorted(avoid), sorted(unknown), "".join(clean)
+
+
+PERSONAL_PREFIX = re.compile(
+    r"\b(?:i (?:can(?:not| not|'t) (?:have|eat|consume|tolerate)|(?:am )?(?:allergic|intolerant|sensitive) to)|i'm (?:allergic|intolerant|sensitive) to|my allerg(?:ens?|ies|y) (?:are|is))\s+"
+)
+
+
+def personal_allergens(text):
+    """Save explicit first-person restrictions to the signed-in profile."""
+    labels = set()
+    if re.search(r"\b(?:today|tonight|this time|for this meal)\b", text):
+        return []
+    for m in PERSONAL_PREFIX.finditer(text):
+        end = END.search(text, m.end())
+        clause = text[m.end() : end.start() if end else len(text)]
+        labels.update(exclusions("avoid " + clause)[0])
+    for match in re.finditer(
+        r"\bi have (?:an? )?([\w ,\-]+?)\s+(?:allergy|allergies|intolerance)\b", text
+    ):
+        labels.update(exclusions("avoid " + match[1])[0])
+    return sorted(labels)

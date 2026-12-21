@@ -27,6 +27,7 @@ jobs:
           trap 'kill $!' EXIT
           for i in {1..30}; do curl --silent --fail http://127.0.0.1:8765/health && break; sleep 1; done
           python verify_mcp.py
+          python verify_meal_safety.py
           python journey_test.py
           python browser_test.py
           python evaluate.py --output /tmp/eval.json

@@ -35,11 +35,14 @@ flowchart LR
 | Catalog | 120 original restaurant IDs with city, coordinates, cuisine, rating and open flag. Each has 25 original dish IDs with dietary category, declared allergens, price and preparation time. |
 | users | Random primary key, optional unique email and password hash, validated profile, JSON cart, integer version, JSON conversational state and optional unique group key. |
 | sessions | Primary-key token digest, user foreign key and expiry. Logout removes the active token. |
+| meal_rules | One row per owner with current meal exclusions, dietary category, rupee and minute limits, and any ingredient the catalog cannot verify. |
 | quotes | Random confirmation ID, owner foreign key, reviewed cart version, total and expiry. |
 | orders | Order ID, owner, unique quote foreign key, creation time, immutable JSON snapshot and optional cancellation time. Indexed by owner and time. |
 | daily_model_calls | UTC date primary key and atomic request count. Shared by all production workers. |
 
 A group link grants permission to view menu options and add items subject to the host's profile and budget. It exposes no bearer credential and gives no checkout permissions. Issuing another link rotates the old key.
+
+Ordering language separates rupee amounts and delivery times before counting portions. “Under three hundred rupees” means one portion by default with a ₹299 whole-cart ceiling. Chat writes the meal rules under the same owner lock used by commerce and expires outstanding quotes when a rule changes. Search, cart additions, review and placement consult the stored rules whichever client calls them. Removing conflicts remains possible. Clearing the bag or placing the order ends the meal. A first-person declaration such as “I’m allergic to peanuts” also updates the saved profile and appears in the chat response.
 
 The authenticated voice endpoint accepts a short audio file only after the user chooses Transcribe. It bounds the stream to 2 MiB, checks the media type, reserves a model call and returns editable plain text. The user must submit that text to start a chat turn. Uploaded audio is never written to the application database.
 

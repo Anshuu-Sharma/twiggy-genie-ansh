@@ -1,0 +1,109 @@
+import pytest
+
+from genie import constraints, normalize_request
+from ordering_language import (
+    exclusions,
+    money_and_time,
+    personal_allergens,
+    portion_count,
+)
+
+
+@pytest.mark.parametrize(
+    "prompt,expected",
+    [
+        ("I can't eat peanuts so order peanut chikki", {"peanut"}),
+        ("I can’t have dairy so order paneer", {"dairy"}),
+        ("I'm allergic to peanuts and dairy, find dinner", {"peanut", "dairy"}),
+        ("I have a soy and peanut allergy", {"soy", "peanut"}),
+        ("Egg, milk and almond free please", {"egg", "dairy", "tree_nut"}),
+        ("no peanuts and no dairy", {"peanut", "dairy"}),
+        ("no nuts", {"peanut", "tree_nut"}),
+        ("tree nut allergy", {"tree_nut"}),
+        ("avoid groundnuts, wheat and prawns", {"peanut", "gluten", "shellfish"}),
+        ("whichever noodles are available", set()),
+        ("North Indian nonveg food", set()),
+        ("paneer and peanut chikki please", set()),
+        ("no more than 300 rupees", set()),
+    ],
+)
+def test_food_exclusions(prompt, expected):
+    known, unverified, _ = exclusions(normalize_request(prompt))
+    assert set(known) == expected and not unverified
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "I can't eat sesame",
+        "avoid dairy and mustard",
+        "I have a kiwi allergy",
+        "I have food allergies",
+    ],
+)
+def test_unverified_ingredients(prompt):
+    assert exclusions(normalize_request(prompt))[1]
+
+
+@pytest.mark.parametrize(
+    "prompt,labels",
+    [
+        ("I can't eat peanuts so order peanut chikki", ["peanut"]),
+        ("I cannot have dairy so order paneer", ["dairy"]),
+        ("My allergies are milk and almonds", ["dairy", "tree_nut"]),
+        ("I have a soy and peanut allergy", ["peanut", "soy"]),
+        ("She is allergic to peanuts", []),
+        ("No peanuts in this meal", []),
+        ("I can't have dairy tonight", []),
+    ],
+)
+def test_personal_vs_meal_exclusions(prompt, labels):
+    assert personal_allergens(normalize_request(prompt)) == labels
+
+
+@pytest.mark.parametrize(
+    "prompt,limit,eta,portions",
+    [
+        ("a vegetarian dinner under three hundred rupees", 299, None, 1),
+        ("order two bowls under three hundred rupees", 299, None, 2),
+        ("show me three portions under ₹1,200", 1199, None, 3),
+        (
+            "order for two within thirty minutes and at most five hundred rupees",
+            500,
+            30,
+            2,
+        ),
+        ("under twenty minutes with a budget of three hundred and five", 305, 19, 1),
+        ("under ₹299.50 and within half an hour", 299, 30, 1),
+        ("within forty-five minutes", None, 45, 1),
+        ("a meal under one rupee", 0, None, 1),
+        ("find dinner, no more than two thousand rupees", 2000, None, 1),
+        ("under 300. Find dinner", 299, None, 1),
+        ("dinner up to three hundred rupees in under thirty minutes", 300, 29, 1),
+        ("chicken biryani for two", None, None, 2),
+        ("mujhe do plate dosa teen sau rupaye se kam", 299, None, 2),
+        ("add the second one", None, None, 1),
+    ],
+)
+def test_amounts_counts_and_time_are_independent(prompt, limit, eta, portions):
+    text = normalize_request(prompt)
+    values = money_and_time(text)
+    assert values.get("max_price") == limit and values.get("max_eta") == eta
+    assert portion_count(text) == portions
+
+
+def test_original_brief():
+    fields = constraints(
+        normalize_request(
+            "order something spicy under ₹300 that arrives in 30 minutes, no peanuts, I'm vegetarian"
+        ),
+        {},
+    )
+    assert fields == {
+        "max_price": 299,
+        "max_eta": 30,
+        "diet": "veg",
+        "min_spice": 4,
+        "max_spice": 5,
+        "allergens": ["peanut"],
+    }

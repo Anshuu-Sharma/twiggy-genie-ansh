@@ -7,7 +7,7 @@ import time
 
 from pydantic import BaseModel
 
-from store import CITIES, DATA, Problem, Profile, connect, key, user
+from store import CITIES, DATA, Problem, Profile, connect, key, meal_rules, user
 
 
 def catalog(name, count):
@@ -163,9 +163,14 @@ def search(
 ):
     with connect() as db:
         p = user(db, uid)["profile"]
+        rules = meal_rules(db, uid)
+    require_declared_ingredients(rules)
     if city and city.casefold() != p["city"].casefold():
         raise Problem("Change the delivery city in your profile first.")
-    avoid = Profile(allergens=allergens or []).allergens
+    avoid = sorted(
+        set(Profile(allergens=allergens or []).allergens)
+        | set(rules.get("allergens", []))
+    )
     hits, places = [], []
     if restaurant_id and restaurant_id not in restaurants:
         raise Problem("Unknown restaurant")
@@ -188,11 +193,13 @@ def search(
                 continue
             if veg and d["veg_type"] != "veg":
                 continue
+            if not compatible(d, rules.get("diet", "nonveg"), []):
+                continue
             if not min_spice <= d["spice_level"] <= max_spice:
                 continue
             if any(
                 d["price"] * quantity > v
-                for v in (p["budget"], max_price)
+                for v in (p["budget"], max_price, rules.get("max_price"))
                 if v is not None
             ):
                 continue
@@ -202,7 +209,9 @@ def search(
             if not all(word in searchable for word in query.lower().split()):
                 continue
             item = menu_item(d, p, quantity)
-            if max_eta is None or item.eta <= max_eta:
+            if all(
+                item.eta <= v for v in (max_eta, rules.get("max_eta")) if v is not None
+            ):
                 eligible.append(item)
         if eligible or restaurant_id:
             places.append(
@@ -219,7 +228,7 @@ def search(
     )
 
 
-def build_cart(u):
+def build_cart(u, *, check_diet=True):
     p = u["profile"]
     items = []
     for did, quantity in u["cart"].items():
@@ -229,7 +238,7 @@ def build_cart(u):
         r = restaurants[d["restaurant_id"]]
         if not r["is_open"] or r["city"] != p["city"]:
             raise Problem("Restaurant is closed or outside your city.")
-        if not compatible(d, p["diet"], p["allergens"]):
+        if check_diet and not compatible(d, p["diet"], p["allergens"]):
             raise Problem("This dish conflicts with your diet or allergen preferences.")
         if items and items[0].restaurant_id != r["id"]:
             raise Problem(
@@ -255,12 +264,39 @@ def build_cart(u):
 
 def view(uid):
     with connect() as db:
-        return build_cart(user(db, uid))
+        # A newly declared allergy can conflict with a line already in the bag.
+        # Keep it visible so its owner can remove it. Checkout rechecks every line.
+        return build_cart(user(db, uid), check_diet=False)
 
 
-def save_cart(db, u):
+def require_declared_ingredients(rules):
+    if rules.get("unverified"):
+        terms = ", ".join(rules["unverified"])
+        raise Problem(
+            f"The catalog cannot verify this restriction: {terms}. Clarify the ingredient or clear the bag to start a different meal."
+        )
+
+
+def validate_meal(cart, rules):
+    require_declared_ingredients(rules)
+    if any(
+        not compatible(
+            dishes[line.id], rules.get("diet", "nonveg"), rules.get("allergens", [])
+        )
+        for line in cart.items
+    ):
+        raise Problem(
+            "This cart conflicts with the diet or allergens specified for this meal."
+        )
+    if cart.total > rules.get("max_price", float("inf")):
+        raise Problem("The full cart exceeds the budget specified for this meal.")
+    if cart.eta > rules.get("max_eta", float("inf")):
+        raise Problem("This cart exceeds the delivery time specified for this meal.")
+
+
+def save_cart(db, u, *, check_diet=True):
     u["version"] += 1
-    result = build_cart(u)
+    result = build_cart(u, check_diet=check_diet)
     db.execute(
         "UPDATE users SET cart=?,version=? WHERE id=?",
         (json.dumps(u["cart"]), u["version"], u["id"]),
@@ -289,6 +325,7 @@ def edit(
         if expected_version is not None and u["version"] != expected_version:
             raise Problem("Your cart changed. Review it before editing.")
         lines = u["cart"]
+        previous_quantity = lines.get(dish_id, 0)
         if action == "clear":
             lines.clear()
         elif action == "remove":
@@ -308,7 +345,14 @@ def edit(
             lines[dish_id] = quantity + (
                 lines.get(dish_id, 0) if action in ("add", "replace") else 0
             )
-        result = save_cart(db, u)
+        reducing = action in ("clear", "remove") or (
+            action == "set" and quantity < previous_quantity
+        )
+        result = save_cart(db, u, check_diet=not reducing)
+        if action == "clear":
+            db.execute("DELETE FROM meal_rules WHERE owner=?", (uid,))
+        elif not reducing:
+            validate_meal(result, meal_rules(db, uid))
         if max_total is not None and result.total > max_total:
             raise Problem("The full cart exceeds your requested amount.")
         if max_eta is not None and result.eta > max_eta:
@@ -331,6 +375,7 @@ def preview(uid):
         cart = build_cart(u)
         if not cart.items:
             raise Problem("Add a dish first.")
+        validate_meal(cart, meal_rules(db, uid))
         code, expiry = key(), time.time() + 300
         db.execute(
             "INSERT INTO quotes(id,owner,version,total,expires) VALUES(?,?,?,?,?)",
@@ -360,6 +405,7 @@ def place(uid, confirmation_id, confirm_high_value=False):
         cart = build_cart(u)
         if not cart.items or quote["total"] != cart.total:
             raise Problem("Bill changed. Preview again.")
+        validate_meal(cart, meal_rules(db, uid))
         if cart.total > 2000 and not confirm_high_value:
             raise Problem("Above ₹2,000. Ask for separate high-value confirmation.")
         snapshot = {
@@ -376,6 +422,7 @@ def place(uid, confirmation_id, confirm_high_value=False):
             "UPDATE users SET cart='{}',version=version+1,group_key=NULL WHERE id=?",
             (uid,),
         )
+        db.execute("DELETE FROM meal_rules WHERE owner=?", (uid,))
         return receipt(db.execute("SELECT * FROM orders WHERE id=?", (oid,)).fetchone())
 
 

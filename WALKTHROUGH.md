@@ -14,7 +14,9 @@
 
 For a multi-turn demo, start with the ₹343 Mysore Masala Dosa (D0001) in a Bengaluru bag with a ₹500 budget. Ask for lunch, then “make it cheaper.” Genie calculates ₹157 remaining for an addition. When you request a cheaper replacement, it credits the old dish, shows alternatives and keeps the original line until you choose. Asking the price of the first option leaves the bag unchanged. A request to remove paneer when only dosa is present prompts for clarification.
 
-## Two failures worth explaining
+## Failures worth explaining
+
+The official 40 cases repeat 13 distinct request texts. Two new wordings exposed issues the samples missed. “I can’t eat peanuts so order peanut chikki” could put the named dish into the bag, and “under three hundred rupees” could select three portions. Run `python verify_meal_safety.py` against the local server. It checks those messages and opens an independent MCP session to show that both the dish restriction and the full-cart budget survive switching clients.
 
 The first local evaluation passed 39 of 40. Ten paneer biryanis in Pune hit a budget constraint and had no eligible local match. Genie gave an unavailable response and omitted the explicit high-value follow-up expected by the brief. The fix checks the price range of matching catalog dishes for the requested quantity, clearly labels the estimate across the catalog and asks before changing the quantity. A separate test uses an actually available ₹2,744 cart to verify two successive approvals.
 

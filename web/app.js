@@ -52,6 +52,35 @@ function dialog(title, ...nodes) {
   if (!$("modal").open) $("modal").showModal();
 }
 $("close").onclick = () => $("modal").close();
+function displayMealRules(rules = {}) {
+  const host = $("meal-rules");
+  const labels = [];
+  if (rules.diet) labels.push(rules.diet);
+  if (rules.allergens?.length)
+    labels.push(
+      "Avoid " + rules.allergens.map((a) => a.replace("_", " ")).join(", "),
+    );
+  if (rules.max_price != null) labels.push("Up to " + rupees(rules.max_price));
+  if (rules.max_eta != null) labels.push("Within " + rules.max_eta + " min");
+  if (rules.unverified?.length)
+    labels.push("Unverified ingredient: " + rules.unverified.join(", "));
+  host.hidden = !labels.length;
+  host.replaceChildren();
+  if (!labels.length) return;
+  host.className = "bag-content";
+  host.append(
+    element("strong", "For this meal"),
+    element("p", labels.join(" · "), "secondary"),
+    button("Clear bag and meal preferences", () => {
+      if (
+        confirm(
+          "Clear every dish and the preferences for this meal? Your account preferences will still apply.",
+        )
+      )
+        return send("Clear cart", "clear");
+    }),
+  );
+}
 function displayCart(value) {
   cart = value;
   $("bagCount").textContent = value.items.reduce((s, i) => s + i.quantity, 0);
@@ -263,7 +292,9 @@ async function send(
         if (event === "delta") n.reply.textContent += data;
         if (event === "failure") throw Error(data);
         if (event === "done") {
+          if (data.profile) profile = data.profile;
           displayCart(data.cart);
+          displayMealRules(data.meal_rules);
           finalize(n, data);
           const log = JSON.parse(sessionStorage.getItem(transcripts()) || "[]");
           log.push({ message: message || action, result: data, trace });
@@ -512,6 +543,7 @@ async function refresh() {
   const me = await api("/api/me");
   profile = me.profile;
   displayCart(me.cart);
+  displayMealRules(me.meal_rules);
   $("address").querySelector("span").textContent = profile.city;
   return me;
 }

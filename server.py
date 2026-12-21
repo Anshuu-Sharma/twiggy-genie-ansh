@@ -26,6 +26,7 @@ from store import (
     identify,
     init,
     key,
+    meal_rules,
     user,
 )
 from voice import transcribe
@@ -138,7 +139,9 @@ def me(request: Request):
     uid = owner(request)
     with connect() as db:
         row = user(db, uid)
+        rules = meal_rules(db, uid)
     return {
+        "meal_rules": rules,
         "profile": row["profile"],
         "cart": commerce.view(uid),
         "orders": commerce.history(uid),
