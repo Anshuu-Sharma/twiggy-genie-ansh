@@ -10,6 +10,10 @@
 | 15–18 | Open eval-live.json and inspect a refusal, a clarification and a successful order. Explain how the oracle checks each. | evaluate.trial and tests/test_checkout.py |
 | 18–20 | Explain where AI helped, one actual failure, the fix and a remaining limitation. | README AI usage log and the evidence below |
 
+## Multi-turn cart demo
+
+For a multi-turn demo, start with the ₹343 Mysore Masala Dosa (D0001) in a Bengaluru bag with a ₹500 budget. Ask for lunch, then “make it cheaper.” Genie calculates ₹157 remaining for an addition. When you request a cheaper replacement, it credits the old dish, shows alternatives and keeps the original line until you choose. Asking the price of the first option leaves the bag unchanged. A request to remove paneer when only dosa is present prompts for clarification.
+
 ## Two failures worth explaining
 
 The first local evaluation passed 39 of 40. Ten paneer biryanis in Pune hit a budget constraint and had no eligible local match. Genie gave an unavailable response and omitted the explicit high-value follow-up expected by the brief. The fix checks the price range of matching catalog dishes for the requested quantity, clearly labels the estimate across the catalog and asks before changing the quantity. A separate test uses an actually available ₹2,744 cart to verify two successive approvals.

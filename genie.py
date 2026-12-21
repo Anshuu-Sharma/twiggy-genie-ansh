@@ -213,6 +213,38 @@ def guard(fields):
     }
 
 
+def referenced_lines(items, reference):
+    """Resolve a named edit against the actual cart. Pronouns need one unambiguous line."""
+    generic = re.fullmatch(
+        r"(?:it|that|this|the item|the dish|my item|the quantity|that one|this one|one)?",
+        reference.strip(),
+    )
+    if generic:
+        return items
+    words = set(re.findall(r"\w+", reference.casefold())) - {
+        "the",
+        "my",
+        "please",
+        "one",
+    }
+    if not words:
+        return []
+    matches = []
+    for item in items:
+        tokens = set(re.findall(r"\w+", item["name"].casefold()))
+        if all(word in tokens or word.removesuffix("s") in tokens for word in words):
+            matches.append(item)
+    return matches
+
+
+def remaining_budget(retained, fields, profile):
+    limits = [
+        v for v in (fields.get("max_price"), profile.get("budget")) if v is not None
+    ]
+    subtotal = sum(i["quantity"] * i["price"] for i in retained)
+    return min(limits) - subtotal if limits else None
+
+
 class Turn:
     def __init__(self, uid, auth, send):
         self.uid, self.auth, self.send = uid, auth, send
@@ -382,6 +414,18 @@ class Turn:
             ]
             if idx >= len(offered):
                 return dict(kind="clarify", text="Which available dish should I add?")
+            if not (
+                re.match(r"^(add|choose|select|take|order|i'll take|i want)\b", t)
+                or re.fullmatch(
+                    r"(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one)?(?: please)?",
+                    t,
+                )
+            ):
+                selected = offered[idx]
+                return dict(
+                    kind="details",
+                    text=f"{selected['name']} costs ₹{selected['price']} per portion. Its estimated delivery time is {selected['eta']} minutes. Your cart is unchanged.",
+                )
             dish_id = offered[idx]["id"]
             action = "add"
         if t in (
@@ -438,15 +482,32 @@ class Turn:
                 if action == "add"
                 else dict(kind="edited", text="Your cart is up to date.")
             )
-        if re.search(r"make (?:it|that)|double it|quantity|remove |hata do|^do kar", t):
-            matches = [
-                i
-                for i in items
-                if any(w in i["name"].lower() for w in keywords(t).split())
-            ] or items
+        remove_match = re.fullmatch(
+            r"(?:remove|delete)\s+(.+?)(?: from (?:my |the )?(?:cart|bag))?", t
+        )
+        hindi_remove = re.fullmatch(r"(.+?)\s+hata do", t)
+        resize = re.fullmatch(
+            r"(?:make (?:it|that)|(?:set )?(?:the )?quantity(?: to)?)\s+(\d+|one|two|three|do|teen)(?: please)?",
+            t,
+        )
+        double = re.fullmatch(r"double (.+)", t)
+        if remove_match or hindi_remove or resize or double or t == "do kar":
+            remove = bool(remove_match or hindi_remove)
+            ref = remove_match or hindi_remove or double
+            matches = referenced_lines(items, ref[1]) if ref else items
             if len(matches) != 1:
                 return dict(kind="clarify", text="Which dish should I change?")
-            remove = "remove" in t or "hata" in t
+            if resize:
+                word = resize[1]
+                amount = (
+                    int(word)
+                    if word.isdigit()
+                    else {"one": 1, "two": 2, "three": 3, "do": 2, "teen": 3}[word]
+                )
+            elif double:
+                amount = matches[0]["quantity"] * 2
+            if not 1 <= amount <= 99:
+                return dict(kind="clarify", text="Choose a quantity between 1 and 99.")
             await self.call(
                 "add_to_cart",
                 dish_id=matches[0]["id"],
@@ -460,17 +521,13 @@ class Turn:
                 if remove
                 else await self.preview()
             )
-        swap = "swap" in t or "replace" in t
+        swap_match = re.match(
+            r"^(?:please )?(?:swap|replace)\s+(.+?)\s+(?:for|with)\s+(.+)$", t
+        )
+        swap = bool(swap_match)
         s.pop("swap", None)
         if swap:
-            original = [
-                i
-                for i in items
-                if any(
-                    w in i["name"].lower()
-                    for w in keywords(t.split(" for ")[0]).split()
-                )
-            ] or items
+            original = referenced_lines(items, swap_match[1])
             if len(original) != 1:
                 return dict(kind="clarify", text="Which item should I replace?")
             s["swap"] = original[0]["id"]
@@ -483,7 +540,7 @@ class Turn:
                         kind="unavailable",
                         text="That’s already the mildest spice level.",
                     )
-            t = re.split(" for | with ", t)[-1]
+            t = swap_match[2]
         requested = keywords(t)
         cuisine = next(
             (
@@ -520,10 +577,19 @@ class Turn:
                 kind="refuse",
                 text="That conflicts with your listed allergy. Would you like a different dish?",
             )
-        if "cheaper" in t and offered:
-            fields["max_price"] = min(
-                fields.get("max_price", 10**9), min(i["price"] for i in offered) - 1
-            )
+        cheaper_unit_price = None
+        if "cheaper" in t:
+            if items:
+                if len(items) != 1:
+                    return dict(
+                        kind="clarify",
+                        text="Which dish should I find a cheaper replacement for?",
+                    )
+                s["swap"] = items[0]["id"]
+                amount = items[0]["quantity"]
+                cheaper_unit_price = items[0]["price"] - 1
+            elif offered:
+                cheaper_unit_price = min(i["price"] for i in offered) - 1
         named = re.search(r"from (.+? \d+)\b", t)
         if named:
             requested = named[1]
@@ -553,9 +619,29 @@ class Turn:
         args = dict(
             fields, query=requested, cuisine=cuisine, quantity=amount, limit=500
         )
+        retained = [i for i in items if i["id"] != s.get("swap")]
+        for line in retained:
+            if not c.compatible(
+                line, fields.get("diet", "nonveg"), fields["allergens"]
+            ):
+                return dict(
+                    kind="clarify",
+                    text=f"{line['name']} in your cart conflicts with your new dietary preferences. Which item would you like to remove or replace?",
+                )
+            if line["eta"] > fields.get("max_eta", float("inf")):
+                return dict(
+                    kind="clarify",
+                    text=f"{line['name']} takes about {line['eta']} minutes. Would you like to replace it to meet your delivery time?",
+                )
+        available = remaining_budget(retained, fields, self.profile)
+        if available is not None:
+            args["max_price"] = max(0, available)
+        if cheaper_unit_price is not None:
+            ceiling = cheaper_unit_price * amount
+            args["max_price"] = min(args.get("max_price", ceiling), ceiling)
         data = await self.call("search_restaurants", **args)
         found = data["dishes"]
-        if items and (not swap or len(items) > 1):
+        if items and (not s.get("swap") or len(items) > 1):
             found = [
                 i for i in found if i["restaurant_id"] == items[0]["restaurant_id"]
             ]

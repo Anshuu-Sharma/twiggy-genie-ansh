@@ -20,6 +20,48 @@ def verify(url, require_model):
             events = [json.loads(line) for line in response.text.splitlines()]
             return next(event["data"] for event in events if event["event"] == "done")
 
+        guest({"city": "Bengaluru", "diet": "veg", "budget": 500})
+        seeded = client.post("/api/cart/items", json={"dish_id": "D0001"}).json()
+        assert seeded["total"] == 343
+        lunch = ask("suggest lunch")
+        assert lunch["kind"] == "unavailable"
+        for prompt in (
+            "remove the paneer",
+            "swap the paneer for rice",
+            "remove the pizza",
+        ):
+            result = ask(prompt)
+            assert result["kind"] == "clarify" and result["cart"] == seeded, (
+                prompt,
+                result,
+            )
+        cheaper = ask("make it cheaper")
+        assert cheaper["kind"] == "offers" and cheaper["cart"] == seeded
+        assert all(i["price"] < 343 for i in cheaper["offers"])
+        assert ask("how much is the first one")["cart"] == seeded
+        chosen = ask("add the first one")
+        assert chosen["kind"] == "preview" and len(chosen["cart"]["items"]) == 1
+        assert (
+            chosen["cart"]["items"][0]["id"] == cheaper["offers"][0]["id"]
+            and chosen["cart"]["total"] < 343
+        )
+        guest({"city": "Bengaluru", "diet": "veg", "budget": 1000})
+        seeded = client.post(
+            "/api/cart/items", json={"dish_id": "D0001", "quantity": 2}
+        ).json()
+        offers = ask("suggest lunch under 980")
+        assert offers["kind"] == "offers"
+        assert all(
+            seeded["total"] + i["price"] * i["quantity"] < 980 for i in offers["offers"]
+        )
+        guest({"city": "Bengaluru", "diet": "veg"})
+        seeded = client.post("/api/cart/items", json={"dish_id": "D0003"}).json()
+        restricted = ask("suggest lunch without gluten")
+        assert restricted["kind"] == "clarify" and restricted["cart"] == seeded
+        assert "Rava Upma" in restricted["text"]
+        print(
+            "PASS remaining cart budget, read-only questions, unknown item clarification and cheaper replacement"
+        )
         guest({"city": "Bengaluru", "diet": "veg"})
         reply = ask("kuch teekha khana under 500, bina moongfali")
         assert reply["kind"] == "offers" and all(
