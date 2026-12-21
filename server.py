@@ -1,0 +1,340 @@
+"""Browser and commerce HTTP API, streamed conversations and remote MCP."""
+
+import asyncio
+import json
+from contextlib import asynccontextmanager
+from typing import Literal
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from starlette.routing import Route
+
+import commerce
+import protocol
+from genie import Turn, moment
+from store import (
+    ALLERGENS,
+    BASE,
+    CITIES,
+    Problem,
+    Profile,
+    connect,
+    create,
+    digest,
+    identify,
+    init,
+    key,
+    user,
+)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    init()
+    async with protocol.mcp.session_manager.run():
+        yield
+
+
+app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
+
+
+class McpEndpoint:
+    async def __call__(self, scope, receive, send):
+        await protocol.endpoint(scope, receive, send)
+
+
+app.router.routes.append(
+    Route("/mcp", McpEndpoint(), methods=["GET", "POST", "DELETE"])
+)
+app.mount("/assets", StaticFiles(directory=BASE / "web"), name="assets")
+
+
+@app.exception_handler(Problem)
+async def bad(request, error):
+    return JSONResponse({"detail": str(error)}, status_code=409)
+
+
+def owner(request):
+    uid = identify(request.headers.get("authorization"))
+    if not uid:
+        raise HTTPException(
+            401, "Sign in to continue", headers={"WWW-Authenticate": "Bearer"}
+        )
+    return uid
+
+
+@app.get("/")
+def index():
+    return FileResponse(BASE / "web/index.html")
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "restaurants": len(commerce.restaurants),
+        "dishes": len(commerce.dishes),
+    }
+
+
+@app.get("/api/config")
+def config():
+    return {"cities": list(CITIES), "allergens": ALLERGENS, "moment": moment()}
+
+
+@app.post("/api/eval/token")
+def token(profile: Profile):
+    return create(profile)
+
+
+class Credentials(BaseModel):
+    email: str = Field(
+        min_length=5, max_length=130, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
+    password: str = Field(min_length=8, max_length=128)
+    profile: Profile = Field(default_factory=Profile)
+
+
+@app.post("/api/auth/signup")
+def signup(body: Credentials):
+    try:
+        return create(body.profile, body.email.casefold(), body.password)
+    except Exception as e:
+        if type(e).__name__ == "UniqueViolation":
+            raise Problem("That email is already registered") from None
+        raise
+
+
+@app.post("/api/auth/login")
+def login(body: Credentials):
+    try:
+        return create(body.profile, body.email.casefold(), body.password, True)
+    except Problem:
+        raise HTTPException(401, "Invalid credentials") from None
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request):
+    owner(request)
+    with connect(True) as db:
+        db.execute(
+            "DELETE FROM sessions WHERE token=?",
+            (digest(request.headers["authorization"].split()[1]),),
+        )
+    return {"signed_out": True}
+
+
+@app.get("/api/me")
+def me(request: Request):
+    uid = owner(request)
+    with connect() as db:
+        row = user(db, uid)
+    return {
+        "profile": row["profile"],
+        "cart": commerce.view(uid),
+        "orders": commerce.history(uid),
+        "offers": row["chat"].get("offers", []),
+        "pending": row["chat"].get("pending"),
+    }
+
+
+@app.put("/api/me")
+def preferences(profile: Profile, request: Request):
+    uid = owner(request)
+    with connect(True) as db:
+        row = user(db, uid)
+        row["profile"] = profile.model_dump()
+        commerce.build_cart(row)
+        db.execute(
+            "UPDATE users SET profile=?,version=version+1,chat='{}' WHERE id=?",
+            (profile.model_dump_json(), uid),
+        )
+    return profile
+
+
+@app.get("/api/restaurants")
+def restaurants(
+    request: Request,
+    cuisine: str | None = None,
+    veg: bool = False,
+    max_price: int | None = None,
+    min_rating: float = 0,
+    max_eta: int | None = None,
+    query: str = "",
+):
+    return commerce.search(
+        owner(request), **{k: v for k, v in locals().items() if k != "request"}
+    )
+
+
+@app.get("/api/restaurants/{rid}/menu")
+def menu(rid: str, request: Request):
+    return commerce.search(owner(request), restaurant_id=rid)
+
+
+@app.get("/api/cart")
+def cart(request: Request):
+    return commerce.view(owner(request))
+
+
+@app.post("/api/cart/items")
+async def cart_edit(request: Request, body: dict):
+    owner(request)
+    return await protocol.invoke(request.headers["authorization"], "add_to_cart", body)
+
+
+@app.post("/api/orders/preview")
+def preview(request: Request):
+    return commerce.preview(owner(request))
+
+
+class Placement(BaseModel):
+    confirmation_id: str
+    confirm_high_value: bool = False
+
+
+@app.post("/api/orders")
+def place(body: Placement, request: Request):
+    return commerce.place(owner(request), **body.model_dump())
+
+
+@app.get("/api/orders")
+def orders(request: Request):
+    return commerce.history(owner(request))
+
+
+@app.get("/api/orders/{oid}")
+def track(oid: str, request: Request):
+    return commerce.order(owner(request), oid)
+
+
+@app.post("/api/orders/{oid}/cancel")
+def cancel(oid: str, request: Request):
+    return commerce.order(owner(request), oid, True)
+
+
+@app.get("/api/events/orders")
+async def watch(request: Request):
+    uid = owner(request)
+
+    async def updates():
+        previous = None
+        for _ in range(30):
+            rows = await asyncio.to_thread(commerce.history, uid)
+            current = json.dumps([r.model_dump() for r in rows])
+            if current != previous:
+                yield "data: " + current + "\n\n"
+                previous = current
+            if not any(r.status not in ("DELIVERED", "CANCELLED") for r in rows):
+                break
+            await asyncio.sleep(2)
+
+    return StreamingResponse(
+        updates(), media_type="text/event-stream", headers={"Cache-Control": "no-store"}
+    )
+
+
+class Chat(BaseModel):
+    message: str = Field("", max_length=1500)
+    action: Literal[
+        "chat",
+        "add",
+        "plus",
+        "minus",
+        "remove",
+        "clear",
+        "reset",
+        "preview",
+        "track",
+        "cancel",
+    ] = "chat"
+    dish_id: str | None = Field(None, max_length=100)
+    version: int | None = None
+    confirmation_id: str | None = Field(None, max_length=100)
+
+
+@app.post("/api/chat")
+async def chat(body: Chat, request: Request):
+    uid = owner(request)
+    queue = asyncio.Queue()
+
+    async def send(event, data):
+        await queue.put(
+            json.dumps({"event": event, "data": data}, ensure_ascii=False) + "\n"
+        )
+
+    async def generate():
+        turn = Turn(uid, request.headers["authorization"], send)
+
+        async def work():
+            try:
+                await turn.respond(
+                    body.message,
+                    body.action,
+                    body.dish_id,
+                    body.version,
+                    body.confirmation_id,
+                )
+            except Exception:
+                await send(
+                    "failure",
+                    "Could not complete this turn. Check your cart before retrying.",
+                )
+                raise
+            finally:
+                await queue.put(None)
+
+        task = asyncio.create_task(work())
+        try:
+            while (chunk := await queue.get()) is not None:
+                yield chunk
+        finally:
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+    return StreamingResponse(
+        generate(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.post("/api/group")
+def group(request: Request):
+    uid = owner(request)
+    with connect(True) as db:
+        code = key()
+        db.execute("UPDATE users SET group_key=? WHERE id=?", (code, uid))
+    return {"path": "/?group=" + code}
+
+
+def group_owner(code):
+    with connect() as db:
+        row = db.execute("SELECT id FROM users WHERE group_key=?", (code,)).fetchone()
+    if not row:
+        raise HTTPException(404, "Group link expired")
+    return row["id"]
+
+
+@app.get("/api/group/{code}")
+def group_view(code: str):
+    uid = group_owner(code)
+    cart = commerce.view(uid)
+    data = commerce.search(
+        uid, restaurant_id=cart.items[0].restaurant_id if cart.items else None, limit=50
+    )
+    return {"cart": cart, "options": data.dishes}
+
+
+class Contribution(BaseModel):
+    dish_id: str
+    quantity: int = Field(1, ge=1, le=10)
+    expected_version: int
+
+
+@app.post("/api/group/{code}")
+def contribute(code: str, body: Contribution):
+    return commerce.edit(group_owner(code), **body.model_dump(), group=code)

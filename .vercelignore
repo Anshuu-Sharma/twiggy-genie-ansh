@@ -1,0 +1,12 @@
+.venv
+node_modules
+.git
+.env*
+*.sqlite*
+*.tmp
+*.zip
+artifacts
+tests
+*.log
+data/**/*.csv
+IMPLEMENTATION.md

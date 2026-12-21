@@ -11,3 +11,7 @@ artifacts/
 *.pyc
 playwright-report/
 *.tmp
+
+.vercel
+.env*
+!.env.example

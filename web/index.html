@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#fffaf1" />
+    <title>Twiggy Genie · Your food assistant</title>
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script defer src="/assets/lucide.min.js"></script>
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/"
+        ><span class="logo"><i data-lucide="soup"></i></span>Twiggy<span
+          >Genie</span
+        ></a
+      ><button id="address">
+        <i data-lucide="map-pin"></i><span>Delivery location</span
+        ><i data-lucide="chevron-down"></i>
+      </button>
+      <nav>
+        <button id="orders"><i data-lucide="receipt-text"></i> Orders</button
+        ><button id="account" aria-label="Account and preferences">
+          <i data-lucide="circle-user-round"></i>
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section class="studio">
+        <div class="topline">
+          <span><b class="dot"></b> Genie kitchen</span
+          ><button id="reset"><i data-lucide="square-pen"></i> New chat</button>
+        </div>
+        <section id="welcome">
+          <div class="hero">
+            <div class="hero-copy">
+              <p class="eyebrow">THE FOOD ASSISTANT</p>
+              <h1>What are you<br /><em>craving?</em></h1>
+              <p>
+                Give me a budget, a mood or a must-avoid.<br />I'll find your
+                next meal.
+              </p>
+            </div>
+          </div>
+          <div class="section-title">
+            <h2>On the menu</h2>
+            <small>Ideas to get started</small>
+          </div>
+          <div class="ideas">
+            <button data-prompt="Find a spicy vegetarian meal under ₹300">
+              <img src="/assets/paneer.jpg" alt="" /><span
+                >Spicy &amp; under ₹300 <b>↗</b></span
+              ></button
+            ><button data-prompt="Find quick food within 30 minutes">
+              <img src="/assets/biryani.jpg" alt="" /><span
+                >Ready in 30 min <b>↗</b></span
+              ></button
+            ><button data-prompt="Suggest a light Jain lunch">
+              <img src="/assets/curry.jpg" alt="" /><span
+                >Light Jain lunch <b>↗</b></span
+              >
+            </button>
+          </div>
+        </section>
+        <div id="thread" aria-live="polite"></div>
+        <div class="compose-wrap">
+          <form id="composer">
+            <textarea
+              id="message"
+              rows="1"
+              maxlength="1500"
+              placeholder="Ask Genie for a meal…"
+              aria-label="Message"
+            ></textarea
+            ><button
+              id="voice"
+              type="button"
+              title="Speak your request"
+              aria-label="Voice order"
+            >
+              <i data-lucide="mic"></i></button
+            ><button class="send" aria-label="Send message">
+              <i data-lucide="arrow-up"></i>
+            </button>
+          </form>
+          <div class="composer-foot">
+            <button id="prefs">
+              <i data-lucide="sliders-horizontal"></i> Preferences</button
+            ><span>Simulated food ordering</span>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <div class="cart-heading">
+          <h2>Your bag</h2>
+          <span id="bagCount">0</span>
+        </div>
+        <div id="bag"></div>
+        <div class="aside-bottom">
+          <button id="share">
+            <i data-lucide="users"></i> Start a group order</button
+          ><small>Only you can confirm checkout.</small>
+        </div>
+      </aside>
+    </main>
+    <dialog id="modal">
+      <div class="dialog-head">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" aria-label="Close dialog">×</button>
+      </div>
+      <div id="dialogContent"></div>
+    </dialog>
+    <div id="snack" role="status"></div>
+  </body>
+</html>

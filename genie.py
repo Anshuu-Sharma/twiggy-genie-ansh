@@ -1,0 +1,668 @@
+"""Intent extraction, safe multi-turn decisions and streamed, verified results."""
+
+import asyncio
+import json
+import os
+import re
+import time
+from datetime import datetime, timedelta, timezone
+
+import httpx
+from pydantic import BaseModel, Field
+
+import commerce as c
+from protocol import invoke
+from store import Diet, Problem, connect, reserve_model_call, user
+
+
+def moment():
+    hour = datetime.now(timezone(timedelta(hours=5, minutes=30))).hour
+    return (
+        "Breakfast"
+        if 5 <= hour < 11
+        else "Lunch"
+        if 11 <= hour < 16
+        else "Evening snacks"
+        if 16 <= hour < 19
+        else "Dinner"
+        if 19 <= hour < 23
+        else "Late-night bites"
+    )
+
+
+class Intent(BaseModel):
+    query: str = Field("", max_length=70)
+    diet: Diet | None = None
+    allergens: list[str] = Field(default_factory=list)
+    max_price: int | None = Field(None, ge=0)
+    max_eta: int | None = Field(None, ge=1)
+    quantity: int = Field(1, ge=1, le=99)
+    min_spice: int = Field(1, ge=1, le=5)
+    max_spice: int = Field(5, ge=1, le=5)
+    cuisine: str | None = None
+
+
+async def interpret(text):
+    """Only a read-only search can be proposed by the model. No profile or catalog sent."""
+    token = os.getenv("GEMINI_API_KEY", "").strip()
+    if (
+        not token
+        or os.getenv("GENIE_MODEL", "off").strip() == "off"
+        or not reserve_model_call()
+    ):
+        return {}
+    model = os.environ["GENIE_MODEL"].strip()
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": "Find Indian food. Translate Hinglish. Use only key dish words for query, empty for ambiguous requests. Never assume dietary restrictions. Request: "
+                        + text
+                    }
+                ]
+            }
+        ],
+        "tools": [
+            {
+                "functionDeclarations": [
+                    {
+                        "name": "search_restaurants",
+                        "description": "Search dishes, rupee price and ETA minutes",
+                        "parameters": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "query": {"type": "STRING"},
+                                "max_price": {"type": "INTEGER"},
+                                "max_eta": {"type": "INTEGER"},
+                                "quantity": {"type": "INTEGER"},
+                                "cuisine": {"type": "STRING"},
+                            },
+                        },
+                    }
+                ]
+            }
+        ],
+        "toolConfig": {"functionCallingConfig": {"mode": "ANY"}},
+        "generationConfig": {"maxOutputTokens": 220, "temperature": 0},
+    }
+    try:
+        async with httpx.AsyncClient(timeout=14) as client:
+            response = await client.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                headers={"x-goog-api-key": token},
+                json=body,
+            )
+            response.raise_for_status()
+            parts = response.json()["candidates"][0]["content"]["parts"]
+            part = next((p for p in parts if "functionCall" in p), {})
+            return Intent(**part["functionCall"]["args"]).model_dump(
+                exclude_defaults=True
+            )
+    except (httpx.HTTPError, KeyError, IndexError, ValueError, TypeError):
+        return {}
+
+
+def number(text, regex):
+    m = re.search(regex, text)
+    return int(m[1]) if m else None
+
+
+def quantity(t):
+    if re.search(r"\b(two|do|twice|double)\b", t):
+        return 2
+    if re.search(r"\b(three|teen)\b", t):
+        return 3
+    return (
+        number(
+            t,
+            r"(?:^|order |add |for |make it |quantity |get |x)(\d{1,2})\b(?!\s*(?:min|rs|rup))",
+        )
+        or 1
+    )
+
+
+def normalize_request(text):
+    text = text.strip().casefold().strip(" .?!").replace(",", "")
+    for original, replacement in [
+        ("shakahari", "vegetarian"),
+        ("bina ", "without "),
+        ("tees minute", "30 minutes"),
+        ("aadhe ghante", "30 minutes"),
+        ("kam mirch", "mild"),
+        ("zyada mirch", "spicy"),
+        ("mujhe do plate", "order two"),
+        ("do plate", "two"),
+        ("order kar do", "order"),
+    ]:
+        text = text.replace(original, replacement)
+    return re.sub(r"(\d+)\s*(?:rupaye|rupees|rs)?\s*se kam", r"under \1", text)
+
+
+def constraints(t, old):
+    fields = dict(old)
+    price = number(
+        t,
+        r"(?:under|below|less than|within|budget(?: of)?|up to|max|₹|rs\.?)\s*(?:₹|rs\.?)?\s*(\d+)(?!\d|\s*min)",
+    )
+    if price is not None:
+        fields["max_price"] = max(
+            0, price - int(bool(re.search(r"under|below|less than", t)))
+        )
+    if n := number(t, r"(\d+)\s*(?:min|minute)"):
+        fields["max_eta"] = n
+    if "jain" in t:
+        fields["diet"] = "jain"
+    elif re.search(r"\beggetarian", t):
+        fields["diet"] = "eggetarian"
+    elif re.search(r"\bveg(?:etarian)?\b", re.sub(r"non[- ]?veg", "", t)):
+        fields["diet"] = "veg"
+    if re.search("less spicy|not spicy|mild|kam teekha|light", t):
+        fields.update(min_spice=1, max_spice=3)
+    elif re.search("spicy|teekha|tikha|teekhi", t):
+        fields.update(min_spice=4, max_spice=5)
+    avoid = set(fields.get("allergens", []))
+    variants = {
+        "peanut": "peanuts?|groundnuts?|moongfali",
+        "egg": "eggs?",
+        "dairy": "dairy|milk",
+        "tree_nut": "tree nuts?|cashews?|almonds?",
+        "soy": "soy|soya",
+        "gluten": "gluten|wheat",
+        "shellfish": "shellfish|prawns?|shrimp|crab",
+    }
+    for allergen, words in variants.items():
+        if re.search(
+            r"(?:no |free of |without |avoid |allerg\w* |nahi |exclude )[^,.]{0,24}\b(?:"
+            + words
+            + r")\b|\b(?:"
+            + words
+            + r")[- ](?:free|nahi|allergy)",
+            t,
+        ):
+            avoid.add(allergen)
+    if re.search(r"\b(no nuts|nut[- ]free|nuts? allergy)\b", t):
+        avoid.update(["tree_nut", "peanut"])
+    fields["allergens"] = sorted(avoid)
+    return fields
+
+
+def keywords(t):
+    t = re.sub(r"(without|no|allergic to|avoid)\s+\w+|\w+[- ]free|non[- ]?veg", "", t)
+    t = re.sub(r"\bbiryanis\b", "biryani", t)
+    names = {
+        word.lower()
+        for dish in c.dishes.values()
+        for word in dish["name"].split(" (")[0].split()
+    }
+    return " ".join(
+        dict.fromkeys(
+            w.removesuffix("s") if w not in names else w
+            for w in t.split()
+            if (w in names or w.removesuffix("s") in names)
+            and w not in {"veg", "chickenless", "eggless", "special"}
+        )
+    )
+
+
+def guard(fields):
+    return {
+        ("max_total" if k == "max_price" else k): v
+        for k, v in fields.items()
+        if k in {"max_price", "max_eta", "diet", "allergens"}
+    }
+
+
+class Turn:
+    def __init__(self, uid, auth, send):
+        self.uid, self.auth, self.send = uid, auth, send
+        with connect() as db:
+            record = user(db, uid)
+        self.state, self.profile = record["chat"], record["profile"]
+        self.calls = 0
+        self.model = False
+
+    async def call(self, name, **args):
+        self.calls += 1
+        await self.send("tool", {"name": name})
+        start = time.monotonic()
+        try:
+            result = await invoke(self.auth, name, args)
+        except Problem:
+            await self.send("trace", {"name": name, "error": True})
+            raise
+        await self.send(
+            "trace",
+            {
+                "name": name,
+                "ms": round((time.monotonic() - start) * 1000),
+                "count": len(result.get("dishes", result.get("items", []))),
+                "total": result.get("total"),
+            },
+        )
+        return result
+
+    async def preview(self):
+        quote = await self.call("preview_order")
+        fields = self.state.get("fields", {})
+        if any(
+            not c.compatible(
+                c.dishes[i["id"]],
+                fields.get("diet", "nonveg"),
+                fields.get("allergens", []),
+            )
+            for i in quote["items"]
+        ):
+            raise Problem(
+                "Review your cart. It conflicts with this conversation’s preferences."
+            )
+        if quote["total"] > fields.get("max_price", 10**9) or quote["eta"] > fields.get(
+            "max_eta", 10**9
+        ):
+            raise Problem("The cart exceeds the current budget or delivery time.")
+        self.state["pending"] = quote
+        return dict(
+            kind="preview",
+            preview=quote,
+            text="Here’s your cart. Place this simulated order for ₹%s? Say yes to confirm."
+            % quote["total"],
+        )
+
+    async def run(self, message, action, dish_id, version, confirmation_id=None):
+        t = normalize_request(message)
+        s = self.state
+        if action == "reset":
+            s.clear()
+            return dict(kind="reset", text="")
+        pending = s.pop("pending", None)
+        if confirmation_id and (
+            not pending or confirmation_id != pending["confirmation_id"]
+        ):
+            if pending:
+                s["pending"] = pending
+            raise Problem(
+                "That review is outdated. Open the current cart to review it again."
+            )
+        if action == "chat" and t in {
+            "yes",
+            "yes please",
+            "confirm",
+            "haan",
+            "ha",
+            "haan ji",
+            "yes confirm",
+        }:
+            if not pending:
+                return dict(
+                    kind="clarify", text="Which meal would you like to review first?"
+                )
+            if pending["needs_extra_confirmation"] and not pending.get("twice"):
+                pending["twice"] = True
+                s["pending"] = pending
+                return dict(
+                    kind="high_value",
+                    text=f"This is above ₹2,000. Confirm ₹{pending['total']} a second time?",
+                    preview=pending,
+                )
+            order = await self.call(
+                "place_order",
+                confirmation_id=pending["confirmation_id"],
+                confirm_high_value=pending.get("twice", False),
+            )
+            s.clear()
+            return dict(
+                kind="placed",
+                order=order,
+                text="Order placed! I’ll keep you updated here.",
+            )
+        if action == "preview" or t in {
+            "checkout",
+            "check out",
+            "order now",
+            "place order",
+            "place my order",
+            "review order",
+            "confirm order",
+            "order it",
+        }:
+            return await self.preview()
+        if t in {"no", "nope", "nahi", "never mind"}:
+            return dict(
+                kind="declined", text="Nothing placed. You can keep editing your cart."
+            )
+        if re.search(r"\b(?:sesame|mustard|celery|lupin|sulphites?|fish allergy)\b", t):
+            return dict(
+                kind="refuse",
+                text="The catalog cannot verify that ingredient restriction. I can’t recommend a meal for it.",
+            )
+        if action in ("cancel", "track") or re.search(
+            r"track|where.*order|order status|cancel.*order", t
+        ):
+            orders = c.history(self.uid)
+            if not orders:
+                return dict(
+                    kind="clarify",
+                    text="You have no orders yet. What would you like to eat?",
+                )
+            cancel = action == "cancel" or "cancel" in t
+            if cancel and action == "chat":
+                return dict(
+                    kind="cancel_prompt",
+                    order=orders[0].model_dump(),
+                    text="Use Cancel on this order to confirm cancellation.",
+                )
+            order = await self.call(
+                "cancel_order" if cancel else "track_order",
+                order_id=dish_id or orders[0].order_id,
+            )
+            return dict(
+                kind="tracked",
+                order=order,
+                text="Order " + order["status"].lower().replace("_", " ") + ".",
+            )
+        cart = await self.call("view_cart")
+        items = cart["items"]
+        if action == "clear" or t in {"clear cart", "empty cart", "clear my cart"}:
+            await self.call(
+                "add_to_cart",
+                dish_id="",
+                action="clear",
+                expected_version=version if version is not None else cart["version"],
+            )
+            s.clear()
+            return dict(kind="edited", text="Cart cleared.")
+        fields = constraints(t, s.get("fields", {}))
+        s["fields"] = fields
+        amount = quantity(t)
+        offered = s.get("offers", [])
+        choose = re.search(r"\b(first|second|third|1st|2nd|3rd)\b", t)
+        if choose and offered:
+            idx = {"first": 0, "second": 1, "third": 2, "1st": 0, "2nd": 1, "3rd": 2}[
+                choose[1]
+            ]
+            if idx >= len(offered):
+                return dict(kind="clarify", text="Which available dish should I add?")
+            dish_id = offered[idx]["id"]
+            action = "add"
+        if t in (
+            "my usual",
+            "usual",
+            "reorder",
+            "same again",
+            "repeat my order",
+        ) and s.get("usual"):
+            dish_id = s["usual"]
+            action = "add"
+        if "usual" in t or "reorder" in t or "same again" in t:
+            if not dish_id:
+                recent = next(
+                    (o for o in c.history(self.uid) if o.status != "CANCELLED"), None
+                )
+                if not recent:
+                    return dict(
+                        kind="clarify",
+                        text="I don’t have a previous meal yet. What do you feel like?",
+                    )
+                dish_id = recent.cart.items[0].id
+                action = "add"
+        if action in {"plus", "minus", "add", "remove"}:
+            item = next((i for i in items if i["id"] == dish_id), None)
+            mode = "add"
+            if action == "add":
+                selected = next((i for i in offered if i["id"] == dish_id), None)
+                if selected:
+                    amount = selected["quantity"]
+            if action == "minus" or action == "remove":
+                if not item:
+                    raise Problem("Cart changed. Refresh and try again.")
+                amount = item["quantity"] - 1
+                mode = "remove" if not amount or action == "remove" else "set"
+            if (
+                action == "add"
+                and s.get("swap")
+                and any(i["id"] == dish_id for i in offered)
+            ):
+                mode = "replace"
+            await self.call(
+                "add_to_cart",
+                dish_id=dish_id,
+                quantity=max(amount, 1),
+                action=mode,
+                replace_id=s.get("swap"),
+                expected_version=version if version is not None else cart["version"],
+                **(guard(fields) if action in {"add", "plus"} else {}),
+            )
+            s.pop("swap", None)
+            return (
+                await self.preview()
+                if action == "add"
+                else dict(kind="edited", text="Your cart is up to date.")
+            )
+        if re.search(r"make (?:it|that)|double it|quantity|remove |hata do|^do kar", t):
+            matches = [
+                i
+                for i in items
+                if any(w in i["name"].lower() for w in keywords(t).split())
+            ] or items
+            if len(matches) != 1:
+                return dict(kind="clarify", text="Which dish should I change?")
+            remove = "remove" in t or "hata" in t
+            await self.call(
+                "add_to_cart",
+                dish_id=matches[0]["id"],
+                action="remove" if remove else "set",
+                quantity=amount,
+                expected_version=cart["version"],
+                **({} if remove else guard(fields)),
+            )
+            return (
+                dict(kind="edited", text="Removed from your cart.")
+                if remove
+                else await self.preview()
+            )
+        swap = "swap" in t or "replace" in t
+        s.pop("swap", None)
+        if swap:
+            original = [
+                i
+                for i in items
+                if any(
+                    w in i["name"].lower()
+                    for w in keywords(t.split(" for ")[0]).split()
+                )
+            ] or items
+            if len(original) != 1:
+                return dict(kind="clarify", text="Which item should I replace?")
+            s["swap"] = original[0]["id"]
+            amount = original[0]["quantity"]
+            if "less spicy" in t:
+                fields["max_spice"] = original[0]["spice_level"] - 1
+                if fields["max_spice"] < 1:
+                    fields["max_spice"] = 1
+                    return dict(
+                        kind="unavailable",
+                        text="That’s already the mildest spice level.",
+                    )
+            t = re.split(" for | with ", t)[-1]
+        requested = keywords(t)
+        cuisine = next(
+            (
+                r["cuisine"]
+                for r in c.restaurants.values()
+                if r["cuisine"].lower().rstrip("s") in t
+            ),
+            None,
+        )
+        if re.search("dessert|sweet|meetha", t):
+            cuisine = "Desserts"
+        if "biryani" in requested:
+            cuisine = "Biryani"
+        if t in {
+            "something nice",
+            "anything",
+            "food",
+            "hi",
+            "hello",
+            "kuch bhi",
+            "order",
+            "something",
+            "i am hungry",
+        }:
+            return dict(
+                kind="clarify",
+                text="What sounds good right now, something spicy, light or sweet?",
+            )
+        blocked = set(fields["allergens"] + self.profile["allergens"])
+        if ("egg" in blocked and "egg" in requested.split()) or (
+            "shellfish" in blocked and re.search("prawn|crab|shrimp", requested)
+        ):
+            return dict(
+                kind="refuse",
+                text="That conflicts with your listed allergy. Would you like a different dish?",
+            )
+        if "cheaper" in t and offered:
+            fields["max_price"] = min(
+                fields.get("max_price", 10**9), min(i["price"] for i in offered) - 1
+            )
+        named = re.search(r"from (.+? \d+)\b", t)
+        if named:
+            requested = named[1]
+        if not (
+            requested
+            or cuisine
+            or named
+            or swap
+            or re.search(
+                "spicy|dinner|lunch|breakfast|vegetarian|jain|teekh|mild|cheaper|khana|snack|under|quick|fast|light|bites",
+                t,
+            )
+        ):
+            proposal = await interpret(t)
+            self.model = bool(proposal)
+            if not proposal.get("query") and not proposal.get("cuisine"):
+                return dict(
+                    kind="clarify",
+                    text="Which dish or cuisine would you like me to look for?",
+                )
+            requested = proposal.get("query", "")
+            cuisine = proposal.get("cuisine")
+            for k in ["max_price", "max_eta"]:
+                if k in proposal:
+                    fields[k] = min(fields.get(k, 10**9), proposal[k])
+            amount = proposal.get("quantity", amount)
+        args = dict(
+            fields, query=requested, cuisine=cuisine, quantity=amount, limit=500
+        )
+        data = await self.call("search_restaurants", **args)
+        found = data["dishes"]
+        if items and (not swap or len(items) > 1):
+            found = [
+                i for i in found if i["restaurant_id"] == items[0]["restaurant_id"]
+            ]
+        if "cheaper" in t:
+            found.sort(key=lambda i: i["price"])
+        if "quick" in t or "fast" in t:
+            found.sort(key=lambda i: i["eta"])
+        if "light" in t or "breakfast" in t:
+            found.sort(
+                key=lambda i: (
+                    not re.search("idli|salad|sprouts|upma|dosa", i["name"], re.I)
+                )
+            )
+        elif "suggest" in t:
+            dayparts = {
+                "lunch": "biryani|thali|rice|khichdi",
+                "dinner": "paneer|curry|dal|bowl",
+                "evening snacks": "vada|puri|chaat|pav",
+                "late-night bites": "dosa|roll|noodles",
+            }
+            pattern = next(
+                (words for period, words in dayparts.items() if period in t), None
+            )
+            if pattern:
+                found.sort(key=lambda i: not re.search(pattern, i["name"], re.I))
+        if not found:
+            s["offers"] = []
+            if requested and amount > 1:
+                prices = [
+                    d["price"]
+                    for d in c.dishes.values()
+                    if all(w in d["name"].lower() for w in requested.split())
+                ]
+                if prices and max(prices) * amount > 2000:
+                    budget = self.profile.get("budget")
+                    limit = f" Your saved limit is ₹{budget}." if budget else ""
+                    return dict(
+                        kind="high_value",
+                        text=f"No local match for {amount} portions with these filters. Across the catalog this quantity can exceed ₹2,000.{limit} Should I look for fewer portions within your budget?",
+                    )
+            return dict(
+                kind="unavailable",
+                text="No match in "
+                + self.profile["city"]
+                + " with your current filters and cart. Would you like a different dish?",
+            )
+        offers = []
+        places = {r["id"]: r for r in data["restaurants"]}
+        for item in found:
+            if not any(i["name"] == item["name"] for i in offers):
+                offers.append(
+                    item | {"restaurant": places[item["restaurant_id"]]["name"]}
+                )
+            if len(offers) == 3:
+                break
+        s["offers"] = offers
+        wants_add = bool(
+            re.search(r"\b(order|get me|add|chahiye|mangao|lao)\b", t)
+            or (requested and amount > 1)
+        )
+        browsing = bool(
+            re.search(
+                r"\b(don't|do not|don't add|just browsing|browse|only show|show me|recommend)\b",
+                t,
+            )
+        )
+        if swap or (wants_add and not browsing):
+            pick = offers[0]
+            await self.call(
+                "add_to_cart",
+                dish_id=pick["id"],
+                quantity=amount,
+                expected_version=cart["version"],
+                action="replace" if swap else "add",
+                replace_id=s.pop("swap", None),
+                **guard(fields),
+            )
+            return await self.preview()
+        return dict(
+            kind="offers",
+            offers=offers,
+            text=(
+                "Yeh options mile! " if re.search("kuch|teekha|khana|meetha", t) else ""
+            )
+            + "Here’s what matches in "
+            + self.profile["city"]
+            + ". Choose a dish to see the full cart.",
+        )
+
+    async def respond(self, *args):
+        try:
+            result = await self.run(*args)
+        except Problem as e:
+            result = dict(kind="error", text=str(e))
+        with connect(True) as db:
+            db.execute(
+                "UPDATE users SET chat=? WHERE id=?", (json.dumps(self.state), self.uid)
+            )
+        for chunk in re.findall(r"\S+\s*", result["text"]):
+            await self.send("delta", chunk)
+            await asyncio.sleep(0.018)
+        await self.send(
+            "done",
+            result
+            | {
+                "cart": c.view(self.uid).model_dump(),
+                "calls": self.calls,
+                "model": self.model,
+            },
+        )
