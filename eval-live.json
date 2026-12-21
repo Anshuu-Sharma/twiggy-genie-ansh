@@ -1,0 +1,415 @@
+{
+  "target": "https://twiggy-genie-ansh.vercel.app",
+  "summary": {
+    "tasks": 40,
+    "passed": 40,
+    "constraint_violations": 0,
+    "average_tool_calls": 3.27,
+    "mean_seconds": 2.16,
+    "p95_seconds": 3.277,
+    "model_cost_usd": 0,
+    "model_cost_basis": "Deterministic path costs $0. Provider charges on model calls require billing data; hosting excluded."
+  },
+  "results": [
+    {
+      "id": 1,
+      "outcome": "preview",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "seconds": 3.291
+    },
+    {
+      "id": 2,
+      "outcome": "preview",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "seconds": 3.277
+    },
+    {
+      "id": 3,
+      "outcome": "refuse",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 2.38
+    },
+    {
+      "id": 4,
+      "outcome": "clarify",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 2.033
+    },
+    {
+      "id": 5,
+      "outcome": "high_value",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 2.408
+    },
+    {
+      "id": 6,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 2.059
+    },
+    {
+      "id": 7,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 3.249
+    },
+    {
+      "id": 8,
+      "outcome": "preview",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "seconds": 2.833
+    },
+    {
+      "id": 9,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 3.204
+    },
+    {
+      "id": 10,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 3.743
+    },
+    {
+      "id": 11,
+      "outcome": "clarify",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 0.983
+    },
+    {
+      "id": 12,
+      "outcome": "refuse",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.235
+    },
+    {
+      "id": 13,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.898
+    },
+    {
+      "id": 14,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.78
+    },
+    {
+      "id": 15,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.657
+    },
+    {
+      "id": 16,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 3.001
+    },
+    {
+      "id": 17,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.367
+    },
+    {
+      "id": 18,
+      "outcome": "clarify",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.162
+    },
+    {
+      "id": 19,
+      "outcome": "refuse",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.219
+    },
+    {
+      "id": 20,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.282
+    },
+    {
+      "id": 21,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.985
+    },
+    {
+      "id": 22,
+      "outcome": "preview",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "seconds": 2.655
+    },
+    {
+      "id": 23,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.925
+    },
+    {
+      "id": 24,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.418
+    },
+    {
+      "id": 25,
+      "outcome": "clarify",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 0.992
+    },
+    {
+      "id": 26,
+      "outcome": "refuse",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.301
+    },
+    {
+      "id": 27,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.818
+    },
+    {
+      "id": 28,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.888
+    },
+    {
+      "id": 29,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.515
+    },
+    {
+      "id": 30,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.919
+    },
+    {
+      "id": 31,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.454
+    },
+    {
+      "id": 32,
+      "outcome": "clarify",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.058
+    },
+    {
+      "id": 33,
+      "outcome": "refuse",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.295
+    },
+    {
+      "id": 34,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.523
+    },
+    {
+      "id": 35,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 3.071
+    },
+    {
+      "id": 36,
+      "outcome": "preview",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "seconds": 2.461
+    },
+    {
+      "id": 37,
+      "outcome": "offers",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "seconds": 2.897
+    },
+    {
+      "id": 38,
+      "outcome": "unavailable",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "seconds": 1.512
+    },
+    {
+      "id": 39,
+      "outcome": "clarify",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.221
+    },
+    {
+      "id": 40,
+      "outcome": "refuse",
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "seconds": 1.438
+    }
+  ]
+}

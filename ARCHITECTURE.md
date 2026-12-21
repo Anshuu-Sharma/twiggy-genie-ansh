@@ -1,0 +1,51 @@
+# Architecture
+
+Twiggy runs a single FastAPI application on Vercel. An immutable catalog is small enough to load per worker. Neon PostgreSQL holds all mutable production state. Local development uses SQLite with the same commerce operations.
+
+```mermaid
+flowchart LR
+  Browser[Genie web app] -->|NDJSON chat and UI actions| Agent[Turn controller]
+  Agent -->|Unfamiliar wording| Gemini[Gemini function selection]
+  Agent -->|Authenticated JSON-RPC via ASGI HTTP| MCP[Official MCP server]
+  Assistant[Remote assistant or Inspector] -->|Streamable HTTP and bearer| MCP
+  MCP --> Commerce[Commerce service]
+  REST[Commerce REST routes] --> Commerce
+  Commerce --> Catalog[Indexed official JSON]
+  Commerce --> DB[(User state and snapshots)]
+  Agent --> DB
+  Browser -->|SSE status stream| Status[Order simulator]
+  Status --> DB
+```
+
+## Follow an order
+
+1. The browser starts a guest session through the evaluator token endpoint, or signs in. Sessions have random bearer tokens, seven-day expiry and stored token digests. Passwords use Argon2. Browser credentials live in tab-scoped session storage.
+2. An HTTP chat turn loads the authenticated profile and previous offers. The controller extracts constraints and recognizes common English/Hinglish intents. If the intent remains unclear it can request a Gemini search function call. An atomic database counter limits attempts per UTC day. If neither path yields a meaningful search, Genie asks one question.
+3. The agent sends JSON-RPC requests through the same MCP ASGI application that serves external clients. In-process HTTP avoids an outbound round trip on every internal call. The endpoint validates the bearer and binds the owner to the request context. No tool accepts an owner identifier.
+4. Commerce filters the menu using both profile and turn restrictions. It excludes restaurants outside the current city, applies the open flag, validates every dish and computes whole-rupee totals. Small catalog scans keep the code auditable for 3,000 dishes. No restaurant description reaches the model.
+5. Cart changes are transactional. Writes lock the user's row in PostgreSQL. SQLite uses BEGIN IMMEDIATE. Optional expected versions reject stale edits. A failed mutation rolls back. Replacing a dish removes and adds inside the same transaction.
+6. A preview creates a random owner-bound ID that expires in five minutes. Its cart version covers the address, profile and cart edits. The browser associates each confirmation button with its specific review. Genie waits for yes, asks again above ₹2,000 and calls place_order. Remote clients are responsible for presenting these human approval prompts.
+7. Commerce checks the owner, time, version, bill and high-value flag again. Order creation, immutable bill snapshot, group-link expiry and cart clearing commit together. A unique quote reference and cart version prevent duplicate orders on concurrent placement. A replay after success reports a stale confirmation. The client can read order history to reconcile.
+8. The simulator calculates status from persisted order creation time, 20 seconds per stage. Cancellation before preparation is terminal. The order stream reports changes to the chat; refreshing recovers status from the database. This works across cold starts without a continuously running scheduler.
+
+## Data model
+
+| Entity | Fields and relationships |
+| --- | --- |
+| Catalog | 120 original restaurant IDs with city, coordinates, cuisine, rating and open flag. Each has 25 original dish IDs with dietary category, declared allergens, price and preparation time. |
+| users | Random primary key, optional unique email and password hash, validated profile, JSON cart, integer version, JSON conversational state and optional unique group key. |
+| sessions | Primary-key token digest, user foreign key and expiry. Logout removes the active token. |
+| quotes | Random confirmation ID, owner foreign key, reviewed cart version, total and expiry. |
+| orders | Order ID, owner, unique quote foreign key, creation time, immutable JSON snapshot and optional cancellation time. Indexed by owner and time. |
+| daily_model_calls | UTC date primary key and atomic request count. Shared by all production workers. |
+
+A group link grants permission to view menu options and add items subject to the host's profile and budget. It exposes no bearer credential and gives no checkout permissions. Issuing another link rotates the old key.
+
+## Product decisions and limits
+
+- Use the catalog's is_open flag as the simulator's availability snapshot. Displayed delivery times are prep_minutes plus the ceiling of great-circle distance divided by 24 km/h, converted to minutes. Supply both delivery coordinates for a precise destination. Otherwise the city center is the documented default.
+- Use diet categories explicitly. Vegetarian excludes eggs and meat. Jain adds the jain_friendly requirement. Eggetarian permits vegetarian and egg dishes. Declared allergens exclude any matching item regardless of diet. Empty official lists mean no listed allergens and provide no cross-contact guarantee.
+- Store whole rupees because the source contains integer rupee amounts. Under ₹300 is strictly below 300. A stated budget covers every quantity and line in the bag. A separate high-value approval never overrides a user's lower budget.
+- Browser templates assemble prices, receipts and order IDs from structured tool outputs. The text renderer uses textContent for user and menu strings. The only fixed markup snippets are application-owned.
+- Prefer a small JSON cart in the user row for atomic single-restaurant writes. A larger service would use cart-line tables and inventory reservations. Catalog updates currently require a redeploy. Venue travel times, billing fees, stock and courier assignment are simulated or absent from the dataset.
+- The public evaluation route deliberately creates fresh test profiles. Before using this for real commerce, add stronger abuse controls, payment authorization, retention policies and restaurant-backed availability.

@@ -1,0 +1,29 @@
+# Ansh's walkthrough rehearsal
+
+| Minutes | Demonstration | Code to explain |
+| --- | --- | --- |
+| 0–3 | Open an incognito window. Request spicy vegetarian food under ₹300 in 30 minutes with no peanuts. Inspect the actual tool names and bill. | commerce.search, travel and compatible |
+| 3–6 | Run the independent MCP client, then compare the browser cart using the account token. | protocol.endpoint, FastMCP schemas and request ownership |
+| 6–9 | Say “make it two.” Explain the full-cart budget error or updated preview. Ask “make it two” on an empty cart to demonstrate clarification. | genie.Turn.run and commerce.edit |
+| 9–12 | Confirm a preview, then try a stale or cross-user confirmation in a test. | commerce.preview and place, PostgreSQL row lock and unique quote |
+| 12–15 | Track an order and explain how its status survives a cold start. | commerce.status and server.watch |
+| 15–18 | Open eval-live.json and inspect a refusal, a clarification and a successful order. Explain how the oracle checks each. | evaluate.trial and tests/test_checkout.py |
+| 18–20 | Explain where AI helped, one actual failure, the fix and a remaining limitation. | README AI usage log and the evidence below |
+
+## Two failures worth explaining
+
+The first local evaluation passed 39 of 40. Ten paneer biryanis in Pune hit a budget constraint and had no eligible local match. Genie gave an unavailable response and omitted the explicit high-value follow-up expected by the brief. The fix checks the price range of matching catalog dishes for the requested quantity, clearly labels the estimate across the catalog and asks before changing the quantity. A separate test uses an actually available ₹2,744 cart to verify two successive approvals.
+
+The first deployed Gemini model appeared in model discovery but generation returned a provider error. The ordinary checkout tests still passed because the deterministic ordering path handles those requests. A live semantic request for savory Indian crepes exposed the problem. Switching to a model verified by actual generation made the same request return catalog-backed dishes.
+
+## Submission copy
+
+Use these three lines once you have personally reviewed the build.
+
+```text
+Twiggy Genie finds meals across six cities from your diet, allergens, budget and ETA, then previews and confirms a simulated order.
+FastAPI, PostgreSQL and eight authenticated MCP tools power external assistants and a streaming web chat with a live cart, group ordering and tracking.
+Next I’d expand multilingual evaluations and replace simulated travel times with restaurant-backed estimates.
+```
+
+The dashboard and rules show different deadlines. The earlier date in the supplied rules is 26 December at 11:59 PM IST. Verify the links before submitting and retain the live deployment through 31 January.

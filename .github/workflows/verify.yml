@@ -1,0 +1,42 @@
+name: Twiggy verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '35 4 * * *'
+permissions:
+  contents: read
+jobs:
+  test:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: python -m playwright install --with-deps chromium
+      - name: Run prototype journeys
+        shell: bash
+        run: |
+          python -m uvicorn server:app --port 8765 > /tmp/twiggy-server.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..30}; do curl --silent --fail http://127.0.0.1:8765/health && break; sleep 1; done
+          python verify_mcp.py
+          python journey_test.py
+          python browser_test.py
+          python evaluate.py --output /tmp/eval.json
+          python -c "import json; s=json.load(open('/tmp/eval.json'))['summary']; assert s['passed']==40 and not s['constraint_violations'], s"
+  production-health:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check anonymous production health through the judging period
+        shell: bash
+        run: |
+          if [[ $(date -u +%F) > 2027-01-31 ]]; then exit 0; fi
+          curl --fail --silent --show-error --retry 3 --max-time 60 https://twiggy-genie-ansh.vercel.app/health | python -c "import json,sys; s=json.load(sys.stdin); assert s['status']=='ok' and s['dishes']==3000"
