@@ -1,3 +1,4 @@
+import { voiceNote } from "./voice.js";
 const $ = (id) => document.getElementById(id);
 const element = (tag, text = "", cls = "") =>
   Object.assign(document.createElement(tag), {
@@ -412,10 +413,24 @@ function authForm(mode) {
   };
   dialog(submit.textContent, form);
 }
+function audioUpload() {
+  voiceNote({
+    dialog,
+    element,
+    button,
+    token,
+    notice,
+    onText: (text) => {
+      $("message").value = text;
+      $("message").focus();
+    },
+  });
+}
 function account() {
   const list = element("div", "", "list");
   list.append(
     button("Delivery and dietary preferences", settings),
+    button("Transcribe a voice recording", audioUpload),
     button("Sign in to an existing account", () => authForm("login")),
     button("Create a named account", () => authForm("signup")),
     button("Copy MCP URL", () => copy(location.origin + "/mcp")),
@@ -605,7 +620,7 @@ async function boot() {
   $("voice").onclick = () => {
     const Voice = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Voice) {
-      notice("Voice input requires a browser with speech recognition.");
+      audioUpload();
       return;
     }
     const rec = new Voice();
@@ -614,7 +629,11 @@ async function boot() {
       $("message").value = e.results[0][0].transcript;
       $("message").focus();
     };
-    rec.onerror = (e) => notice("Voice input: " + e.error);
+    rec.onerror = (e) => {
+      notice("Browser dictation: " + e.error);
+      if (["network", "service-not-allowed", "audio-capture"].includes(e.error))
+        audioUpload();
+    };
     rec.start();
     notice("Listening…");
   };

@@ -28,6 +28,7 @@ from store import (
     key,
     user,
 )
+from voice import transcribe
 
 
 @asynccontextmanager
@@ -77,6 +78,12 @@ def health():
         "restaurants": len(commerce.restaurants),
         "dishes": len(commerce.dishes),
     }
+
+
+@app.post("/api/voice/transcribe")
+async def voice_note(request: Request):
+    owner(request)
+    return await transcribe(request)
 
 
 @app.get("/api/config")

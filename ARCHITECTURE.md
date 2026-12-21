@@ -41,6 +41,8 @@ flowchart LR
 
 A group link grants permission to view menu options and add items subject to the host's profile and budget. It exposes no bearer credential and gives no checkout permissions. Issuing another link rotates the old key.
 
+The authenticated voice endpoint accepts a short audio file only after the user chooses Transcribe. It bounds the stream to 2 MiB, checks the media type, reserves a model call and returns editable plain text. The user must submit that text to start a chat turn. Uploaded audio is never written to the application database.
+
 ## Product decisions and limits
 
 - Use the catalog's is_open flag as the simulator's availability snapshot. Displayed delivery times are prep_minutes plus the ceiling of great-circle distance divided by 24 km/h, converted to minutes. Supply both delivery coordinates for a precise destination. Otherwise the city center is the documented default.

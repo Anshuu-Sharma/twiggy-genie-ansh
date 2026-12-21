@@ -8,6 +8,8 @@ Open the app in an incognito window for a fresh, isolated guest. Select the city
 
 The account menu supports signup, login, speech output and copying the current account’s MCP URL and bearer token. To compare clients, copy the token from the account whose bag you want to see.
 
+For voice input, use the microphone for browser dictation or choose **Account → Transcribe a voice recording**. Submitting a recording sends it to Gemini for transcription. Review the editable transcript and press Send. The server processes the clip in memory. Audio transcription shares the project's daily Gemini limit.
+
 | Shared test login | Password | Initial profile |
 | --- | --- | --- |
 | mira@twiggy.example | TwiggyDemo26! | Bengaluru, vegetarian |
@@ -99,6 +101,8 @@ Browser testing uses installed Chrome on Windows and Playwright Chromium elsewhe
 [Production report](eval-live.json) · [Architecture and data model](ARCHITECTURE.md) · [Build and verification record](IMPLEMENTATION.md) · [Walkthrough notes](WALKTHROUGH.md)
 
 A separate live journey exercises Gemini generation. Hidden grader results are unavailable. The catalog describes declared ingredients and an is_open snapshot. ETA uses straight-line distance and a simulated travel speed. The single-restaurant cart has no added fees or taxes. Browser speech availability, remote model quota and free hosting limits affect the corresponding features.
+
+The live audio test uploads a synthetic Windows-generated WAV through the UI, verifies the editable transcript and submits it to search the catalog. Run `python voice_test.py --url https://twiggy-genie-ansh.vercel.app`. Audio playback on a physical speaker requires a device check.
 
 ## AI usage log
 

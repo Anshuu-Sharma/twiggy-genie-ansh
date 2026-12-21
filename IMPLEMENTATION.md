@@ -38,3 +38,5 @@ This document maps the official brief to the shipped prototype. The original pre
 The technical checks cover two browser sizes, a clean browser session, independent MCP invocation, normal checkout, expiry, stale and cross-account confirmations, duplicates, dietary conflicts, closed restaurants, quantity edits, status progression, group-link expiry and the actual hosted model path. The microphone callback and speech output have a deterministic browser test. Real spoken audio depends on the device.
 
 The user must personally verify the contest declaration and submit the locked links. The history records work on actual dates. A multi-day commit record and availability on a future date can only be verified as those dates pass.
+
+For browsers with unavailable dictation, the account menu offers opt-in recorded audio transcription. The live browser test uploaded a generated WAV, verified “Find a vegetarian dinner under 300 rupees” in the composer and received eligible catalog matches. The server enforces authentication, file size and media-type limits and shares the global model quota.
