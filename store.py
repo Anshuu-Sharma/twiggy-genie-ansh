@@ -1,0 +1,140 @@
+"""Durable account, cart and order state. All writes occur inside short SQL transactions."""
+import hashlib
+import json
+import os
+import secrets
+import sqlite3
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Literal
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError
+from dotenv import load_dotenv
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+load_dotenv()
+BASE = Path(__file__).parent
+DATA = BASE / "data" / "twiggy_genie_v1"
+DB = os.getenv("TWIGGY_DB", str(BASE / "twiggy.sqlite"))
+CITIES = {"Bengaluru":(12.9716,77.5946),"Mumbai":(19.076,72.8777),
+          "Delhi":(28.6139,77.209),"Hyderabad":(17.385,78.4867),
+          "Chennai":(13.0827,80.2707),"Pune":(18.5204,73.8567)}
+Diet = Literal["veg","jain","eggetarian","nonveg"]
+ALLERGENS = ["dairy","egg","gluten","peanut","shellfish","soy","tree_nut"]
+passwords = PasswordHasher()
+
+class Problem(ValueError):
+    pass
+
+class Profile(BaseModel):
+    name: str = Field(default="Guest",min_length=1,max_length=50)
+    city: str = "Bengaluru"
+    address: str = Field(default="City centre", min_length=1, max_length=150)
+    lat: float | None = Field(None,ge=-90,le=90)
+    lng: float | None = Field(None,ge=-180,le=180)
+    diet: Diet = "nonveg"
+    allergens: list[str] = Field(default_factory=list,max_length=20)
+    budget: int | None = Field(None,ge=1,le=1000000)
+
+    @field_validator("city")
+    @classmethod
+    def validate_city(cls,v):
+        city = v.strip().title().replace("Bangalore","Bengaluru")
+        if city not in CITIES:
+            raise ValueError("Unsupported city")
+        return city
+
+    @field_validator("allergens")
+    @classmethod
+    def validate_allergens(cls,values):
+        result = set()
+        for v in values:
+            a = v.strip().lower().replace(" ","_").replace("-","_").removesuffix("s")
+            if a in {"nut","groundnut"}:
+                result.update(["peanut","tree_nut"] if a=="nut" else ["peanut"])
+            else:
+                result.add({"milk":"dairy","soya":"soy","wheat":"gluten"}.get(a,a))
+        if result.difference(ALLERGENS):
+            raise ValueError("Unsupported allergen. Check the catalog declarations.")
+        return sorted(result)
+
+    @model_validator(mode="after")
+    def coordinates(self):
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("Supply both coordinates or neither")
+        return self
+
+def key():
+    return secrets.token_urlsafe(26)
+
+def digest(value):
+    return hashlib.sha256(value.encode()).hexdigest()
+
+@contextmanager
+def connect(write=False):
+    db = sqlite3.connect(DB,timeout=10)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA foreign_keys=ON")
+    try:
+        db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
+        yield db
+        db.commit()
+    finally:
+        db.close()
+
+def init():
+    with connect(True) as db:
+        db.executescript("""
+        PRAGMA journal_mode=WAL;
+        CREATE TABLE IF NOT EXISTS users(
+            id TEXT PRIMARY KEY, email TEXT UNIQUE, password TEXT, profile TEXT NOT NULL,
+            cart TEXT NOT NULL DEFAULT '{}', version INTEGER NOT NULL DEFAULT 0,
+            chat TEXT NOT NULL DEFAULT '{}', group_key TEXT UNIQUE);
+        CREATE TABLE IF NOT EXISTS sessions(
+            token TEXT PRIMARY KEY, owner TEXT REFERENCES users(id), expires REAL NOT NULL);
+        CREATE TABLE IF NOT EXISTS quotes(
+            id TEXT PRIMARY KEY, owner TEXT REFERENCES users(id), version INTEGER,
+            total INTEGER, expires REAL, extra INTEGER DEFAULT 0);
+        CREATE TABLE IF NOT EXISTS orders(
+            id TEXT PRIMARY KEY, owner TEXT REFERENCES users(id), quote TEXT UNIQUE REFERENCES quotes(id),
+            created REAL, snapshot TEXT NOT NULL, cancelled REAL);
+        CREATE INDEX IF NOT EXISTS history ON orders(owner,created);
+        """)
+
+def create(profile,email=None,password=None,login=False):
+    token,uid=key(),key()
+    hashed=passwords.hash(password) if password and not login else None
+    if login:
+        with connect() as db:
+            row=db.execute("SELECT * FROM users WHERE email=?",(email,)).fetchone()
+        try:
+            if not row or not passwords.verify(row["password"],password):
+                raise Problem("Invalid credentials")
+        except VerificationError:
+            raise Problem("Invalid credentials") from None
+        uid=row["id"]
+    with connect(True) as db:
+        if not login:
+            try:
+                db.execute("INSERT INTO users(id,email,password,profile) VALUES(?,?,?,?)",
+                           (uid,email,hashed,profile.model_dump_json()))
+            except sqlite3.IntegrityError:
+                raise Problem("That email is already registered") from None
+        db.execute("INSERT INTO sessions VALUES(?,?,?)",(digest(token),uid,time.time()+86400*7))
+    return {"token":token}
+
+def identify(header):
+    kind,_,token=(header or "").partition(" ")
+    if kind.lower()!="bearer" or not token:
+        return None
+    with connect() as db:
+        row=db.execute("SELECT owner FROM sessions WHERE token=? AND expires>?",(digest(token),time.time())).fetchone()
+    return row[0] if row else None
+
+def user(db,uid):
+    row=db.execute("SELECT * FROM users WHERE id=?",(uid,)).fetchone()
+    if not row:
+        raise Problem("Sign in again")
+    return dict(row) | {k:json.loads(row[k]) for k in ("profile","chat","cart")}
