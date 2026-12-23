@@ -97,7 +97,7 @@ Browser testing uses installed Chrome on Windows and Playwright Chromium elsewhe
 
 `product_test.py` uses fresh browser contexts and a generated test account. It covers sign-up and sign-in, empty and filtered restaurant searches, request recovery, dietary declarations, a guest changing a reviewed bag, confirmation, pushed tracking and order history. It exercises keyboard selection and 320, 390, 768 and 1,365 px layouts, and runs axe checks for WCAG 2.0/2.1 A and AA rules on those screens. Screenshots are written under the ignored `artifacts/` directory.
 
-**Production evaluation, 23 December 2026 (UI release `1214b3a`).** The live run completed all 40 sample tasks with 0 measured constraint violations. Each task starts with a fresh account. “Success” includes an appropriate clarification, refusal or independently checked unavailable result. It does not imply 40 purchases. Exact timing, average tool usage and the per-case outcomes are in [eval-live.json](eval-live.json).
+**Production evaluation, 23 December 2026 (release `c289766`).** The live run completed all 40 sample tasks with 0 measured constraint violations. Each task starts with a fresh account. “Success” includes an appropriate clarification, refusal or independently checked unavailable result. It does not imply 40 purchases. Exact timing, average tool usage and the per-case outcomes are in [eval-live.json](eval-live.json).
 
 The 40 cases contain 13 distinct request texts across different profiles. Separate regression journeys exercise new wording, a budget spelled out in rupees, a missing ingredient declaration, and a second client editing the same bag after a chat restriction. Reproduce those checks with `python verify_meal_safety.py --url https://twiggy-genie-ansh.vercel.app`.
 
@@ -106,7 +106,7 @@ The 40 cases contain 13 distinct request texts across different profiles. Separa
 | Task success | 40 / 40 |
 | Measured constraint violations | 0 |
 | Average tool calls per task, including checkout follow-ups | 3.27 |
-| Average and p95 wall-clock time | 2.491 s mean, 3.831 s at the 95th percentile |
+| Average and p95 wall-clock time | 2.299 s mean, 3.808 s at the 95th percentile |
 | Model inference cost for these 40 tasks | $0. The structured path handled the suite. Hosting cost is excluded. |
 
 [Production report](eval-live.json) · [Architecture and data model](ARCHITECTURE.md) · [Build and verification record](IMPLEMENTATION.md) · [Walkthrough notes](WALKTHROUGH.md)

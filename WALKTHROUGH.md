@@ -18,6 +18,8 @@ For a multi-turn demo, start with the ₹343 Mysore Masala Dosa (D0001) in a Ben
 
 ## Failures worth explaining
 
+The live semantic-search check initially counted any returned offer as a pass. A request for savory Indian crepes could match an unrelated dish because its restaurant had “Dosa” in the name. Menu browsing intentionally searches restaurants and dishes. Genie now checks the dish name when recommending a specific food, and the live check inspects every returned offer. A stricter model tool declaration also produced HTTP 400 in production. The provider-facing search takes plain strings and the application validates them against the menu vocabulary.
+
 The official 40 cases repeat 13 distinct request texts. Two new wordings exposed issues the samples missed. “I can’t eat peanuts so order peanut chikki” could put the named dish into the bag, and “under three hundred rupees” could select three portions. Run `python verify_meal_safety.py` against the local server. It checks those messages and opens an independent MCP session to show that both the dish restriction and the full-cart budget survive switching clients.
 
 The first local evaluation passed 39 of 40. Ten paneer biryanis in Pune hit a budget constraint and had no eligible local match. Genie gave an unavailable response and omitted the explicit high-value follow-up expected by the brief. The fix checks the price range of matching catalog dishes for the requested quantity, clearly labels the estimate across the catalog and asks before changing the quantity. A separate test uses an actually available ₹2,744 cart to verify two successive approvals.

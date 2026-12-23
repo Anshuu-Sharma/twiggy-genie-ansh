@@ -5,8 +5,8 @@
     "passed": 40,
     "constraint_violations": 0,
     "average_tool_calls": 3.27,
-    "mean_seconds": 2.491,
-    "p95_seconds": 3.831,
+    "mean_seconds": 2.299,
+    "p95_seconds": 3.808,
     "model_cost_usd": 0,
     "model_cost_basis": "Deterministic path costs $0. Provider charges on model calls require billing data; hosting excluded."
   },
@@ -19,7 +19,7 @@
       "violations": [],
       "calls": 5,
       "model_turns": 0,
-      "seconds": 3.514
+      "seconds": 3.623
     },
     {
       "id": 2,
@@ -29,7 +29,7 @@
       "violations": [],
       "calls": 5,
       "model_turns": 0,
-      "seconds": 3.44
+      "seconds": 3.364
     },
     {
       "id": 3,
@@ -39,7 +39,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 2.702
+      "seconds": 2.193
     },
     {
       "id": 4,
@@ -49,7 +49,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.625
+      "seconds": 1.272
     },
     {
       "id": 5,
@@ -59,7 +59,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 2.166
+      "seconds": 1.985
     },
     {
       "id": 6,
@@ -69,7 +69,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 2.676
+      "seconds": 1.727
     },
     {
       "id": 7,
@@ -79,7 +79,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.324
+      "seconds": 3.761
     },
     {
       "id": 8,
@@ -89,7 +89,7 @@
       "violations": [],
       "calls": 5,
       "model_turns": 0,
-      "seconds": 3.056
+      "seconds": 2.555
     },
     {
       "id": 9,
@@ -99,7 +99,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.564
+      "seconds": 3.197
     },
     {
       "id": 10,
@@ -109,7 +109,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 1.591
+      "seconds": 1.665
     },
     {
       "id": 11,
@@ -119,7 +119,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.703
+      "seconds": 1.137
     },
     {
       "id": 12,
@@ -129,7 +129,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.341
+      "seconds": 1.447
     },
     {
       "id": 13,
@@ -139,7 +139,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.723
+      "seconds": 3.247
     },
     {
       "id": 14,
@@ -149,7 +149,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.809
+      "seconds": 3.154
     },
     {
       "id": 15,
@@ -159,7 +159,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 1.969
+      "seconds": 1.37
     },
     {
       "id": 16,
@@ -169,7 +169,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.2
+      "seconds": 4.393
     },
     {
       "id": 17,
@@ -179,7 +179,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 2.135
+      "seconds": 2.182
     },
     {
       "id": 18,
@@ -189,7 +189,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.687
+      "seconds": 1.966
     },
     {
       "id": 19,
@@ -199,7 +199,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.682
+      "seconds": 1.627
     },
     {
       "id": 20,
@@ -209,7 +209,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 3.855
+      "seconds": 1.694
     },
     {
       "id": 21,
@@ -219,7 +219,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 5.845
+      "seconds": 4.076
     },
     {
       "id": 22,
@@ -229,7 +229,7 @@
       "violations": [],
       "calls": 5,
       "model_turns": 0,
-      "seconds": 2.752
+      "seconds": 2.918
     },
     {
       "id": 23,
@@ -239,7 +239,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.243
+      "seconds": 3.808
     },
     {
       "id": 24,
@@ -249,7 +249,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 1.54
+      "seconds": 1.45
     },
     {
       "id": 25,
@@ -259,7 +259,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.241
+      "seconds": 1.369
     },
     {
       "id": 26,
@@ -269,7 +269,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.255
+      "seconds": 1.497
     },
     {
       "id": 27,
@@ -279,7 +279,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.804
+      "seconds": 2.914
     },
     {
       "id": 28,
@@ -289,7 +289,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.831
+      "seconds": 3.702
     },
     {
       "id": 29,
@@ -299,7 +299,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 1.901
+      "seconds": 1.59
     },
     {
       "id": 30,
@@ -309,7 +309,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 2.845
+      "seconds": 3.073
     },
     {
       "id": 31,
@@ -319,7 +319,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 1.52
+      "seconds": 1.482
     },
     {
       "id": 32,
@@ -329,7 +329,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.254
+      "seconds": 1.076
     },
     {
       "id": 33,
@@ -339,7 +339,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.469
+      "seconds": 1.121
     },
     {
       "id": 34,
@@ -349,7 +349,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 1.394
+      "seconds": 1.477
     },
     {
       "id": 35,
@@ -359,7 +359,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 3.381
+      "seconds": 3.641
     },
     {
       "id": 36,
@@ -369,7 +369,7 @@
       "violations": [],
       "calls": 5,
       "model_turns": 0,
-      "seconds": 2.35
+      "seconds": 2.713
     },
     {
       "id": 37,
@@ -379,7 +379,7 @@
       "violations": [],
       "calls": 6,
       "model_turns": 0,
-      "seconds": 2.914
+      "seconds": 2.812
     },
     {
       "id": 38,
@@ -389,7 +389,7 @@
       "violations": [],
       "calls": 2,
       "model_turns": 0,
-      "seconds": 1.666
+      "seconds": 1.504
     },
     {
       "id": 39,
@@ -399,7 +399,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.471
+      "seconds": 1.017
     },
     {
       "id": 40,
@@ -409,7 +409,7 @@
       "violations": [],
       "calls": 1,
       "model_turns": 0,
-      "seconds": 1.183
+      "seconds": 1.162
     }
   ]
 }

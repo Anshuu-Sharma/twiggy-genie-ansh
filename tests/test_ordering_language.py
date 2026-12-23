@@ -123,7 +123,8 @@ def test_semantic_search_retries_only_with_quota(monkeypatch, available, expecte
     async def post(self, url, **kwargs):
         attempts.append(1)
         declaration = kwargs["json"]["tools"][0]["functionDeclarations"][0]
-        assert "dosa" in declaration["parameters"]["properties"]["query"]["enum"]
+        assert declaration["parameters"]["properties"]["query"] == {"type": "STRING"}
+        assert "dosa" in kwargs["json"]["contents"][0]["parts"][0]["text"]
         request = httpx.Request("POST", url)
         if len(attempts) == 1:
             return httpx.Response(503, request=request)

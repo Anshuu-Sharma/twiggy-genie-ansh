@@ -348,6 +348,7 @@ def test_history_clarifies_a_multi_item_order_and_menu_add_is_one_portion(signed
         assert choice["kind"] == "clarify" and not choice["cart"]["items"]
         assert {i["id"] for i in choice["offers"]} == {"D0001", "D0002"}
         offers = chat_result(client, message="Show me two portions of dosa for dinner")
+        assert all("dosa" in dish["name"].casefold() for dish in offers["offers"])
         dish = offers["offers"][0]
         assert dish["quantity"] == 2
         review = chat_result(

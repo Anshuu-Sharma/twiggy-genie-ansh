@@ -91,14 +91,20 @@ async def interpret(text):
         return {}
     model = os.environ["GENIE_MODEL"].strip()
     body = {
-        "systemInstruction": {
-            "parts": [
-                {
-                    "text": "Translate the request into an Indian food menu search. For a described dish, choose its specific menu name or dish family for query. Use cuisine alone only for a request for a regional cuisine. For an unclear request set query to the empty string. Use only declared limits and quantities."
-                }
-            ]
-        },
-        "contents": [{"parts": [{"text": text}]}],
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": "Translate this request into an Indian menu search. For a described dish, choose the matching dish name or family as query. Use cuisine alone only for a regional cuisine request. Leave query empty if unclear. Use only explicit limits and quantities. Menu terms: "
+                        + ", ".join(MODEL_DISHES)
+                        + ". Cuisines: "
+                        + ", ".join(MODEL_CUISINES)
+                        + "."
+                    },
+                    {"text": "Customer request: " + text},
+                ]
+            }
+        ],
         "tools": [
             {
                 "functionDeclarations": [
@@ -108,16 +114,12 @@ async def interpret(text):
                         "parameters": {
                             "type": "OBJECT",
                             "properties": {
-                                "query": {
-                                    "type": "STRING",
-                                    "enum": ["", *MODEL_DISHES],
-                                },
+                                "query": {"type": "STRING"},
                                 "max_price": {"type": "INTEGER"},
                                 "max_eta": {"type": "INTEGER"},
                                 "quantity": {"type": "INTEGER"},
-                                "cuisine": {"type": "STRING", "enum": MODEL_CUISINES},
+                                "cuisine": {"type": "STRING"},
                             },
-                            "required": ["query"],
                         },
                     }
                 ]
@@ -150,6 +152,8 @@ async def interpret(text):
                 if query:
                     proposal["query"] = query
                     proposal.pop("cuisine", None)
+                elif proposal.get("cuisine") not in MODEL_CUISINES:
+                    return {}
                 return proposal
             except httpx.HTTPStatusError as error:
                 if error.response.status_code < 500:
@@ -784,6 +788,15 @@ class Turn:
             args["max_price"] = min(args.get("max_price", ceiling), ceiling)
         data = await self.call("search_restaurants", **args)
         found = data["dishes"]
+        if requested and not named:
+            # Catalog discovery also searches kitchen names. A dish request
+            # should not return everything sold by a similarly named kitchen.
+            words = requested.casefold().split()
+            found = [
+                dish
+                for dish in found
+                if all(w in dish["name"].casefold() for w in words)
+            ]
         if items and (not s.get("swap") or len(items) > 1):
             found = [
                 i for i in found if i["restaurant_id"] == items[0]["restaurant_id"]
