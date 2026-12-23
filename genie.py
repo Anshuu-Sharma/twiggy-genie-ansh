@@ -57,27 +57,48 @@ class Intent(BaseModel):
     cuisine: str | None = None
 
 
+DISH_NAMES = sorted(
+    {dish["name"].partition(" (")[0].casefold() for dish in c.dishes.values()}
+)
+DISH_WORDS = {word for name in DISH_NAMES for word in name.split()}
+# These search categories may cover more than one item, such as both dosa recipes.
+DISH_FAMILIES = {
+    "biryani",
+    "dosa",
+    "idli",
+    "vada",
+    "chaat",
+    "paratha",
+    "puri",
+    "paneer",
+    "salad",
+    "khichdi",
+    "roll",
+    "noodles",
+    "rice",
+    "bowl",
+    "brownie",
+    "soup",
+}
+MODEL_DISHES = sorted(set(DISH_NAMES) | (DISH_FAMILIES & DISH_WORDS))
+MODEL_CUISINES = sorted({place["cuisine"] for place in c.restaurants.values()})
+
+
 async def interpret(text):
-    """Only a read-only search can be proposed by the model. No profile or catalog sent."""
+    """Offer only known dish terms and cuisine labels for a read-only search."""
     token = os.getenv("GEMINI_API_KEY", "").strip()
-    if (
-        not token
-        or os.getenv("GENIE_MODEL", "off").strip() == "off"
-        or not reserve_model_call()
-    ):
+    if not token or os.getenv("GENIE_MODEL", "off").strip() == "off":
         return {}
     model = os.environ["GENIE_MODEL"].strip()
     body = {
-        "contents": [
-            {
-                "parts": [
-                    {
-                        "text": "Find Indian food. Translate Hinglish. Use only key dish words for query, empty for ambiguous requests. Never assume dietary restrictions. Request: "
-                        + text
-                    }
-                ]
-            }
-        ],
+        "systemInstruction": {
+            "parts": [
+                {
+                    "text": "Translate the request into an Indian food menu search. For a described dish, choose its specific menu name or dish family for query. Use cuisine alone only for a request for a regional cuisine. For an unclear request set query to the empty string. Use only declared limits and quantities."
+                }
+            ]
+        },
+        "contents": [{"parts": [{"text": text}]}],
         "tools": [
             {
                 "functionDeclarations": [
@@ -87,35 +108,57 @@ async def interpret(text):
                         "parameters": {
                             "type": "OBJECT",
                             "properties": {
-                                "query": {"type": "STRING"},
+                                "query": {
+                                    "type": "STRING",
+                                    "enum": ["", *MODEL_DISHES],
+                                },
                                 "max_price": {"type": "INTEGER"},
                                 "max_eta": {"type": "INTEGER"},
                                 "quantity": {"type": "INTEGER"},
-                                "cuisine": {"type": "STRING"},
+                                "cuisine": {"type": "STRING", "enum": MODEL_CUISINES},
                             },
+                            "required": ["query"],
                         },
                     }
                 ]
             }
         ],
         "toolConfig": {"functionCallingConfig": {"mode": "ANY"}},
-        "generationConfig": {"maxOutputTokens": 220, "temperature": 0},
+        "generationConfig": {"maxOutputTokens": 512, "temperature": 0},
     }
-    try:
-        async with httpx.AsyncClient(timeout=14) as client:
-            response = await client.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                headers={"x-goog-api-key": token},
-                json=body,
-            )
-            response.raise_for_status()
-            parts = response.json()["candidates"][0]["content"]["parts"]
-            part = next((p for p in parts if "functionCall" in p), {})
-            return Intent(**part["functionCall"]["args"]).model_dump(
-                exclude_defaults=True
-            )
-    except (httpx.HTTPError, KeyError, IndexError, ValueError, TypeError):
-        return {}
+    async with httpx.AsyncClient(timeout=httpx.Timeout(16, connect=5)) as client:
+        for _ in range(2):
+            if not reserve_model_call():
+                return {}
+            try:
+                response = await client.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+                    headers={"x-goog-api-key": token},
+                    json=body,
+                )
+                response.raise_for_status()
+                parts = response.json()["candidates"][0]["content"]["parts"]
+                call = next(
+                    (p["functionCall"] for p in parts if "functionCall" in p), {}
+                )
+                if call.get("name") != "search_restaurants":
+                    return {}
+                proposal = Intent(**call["args"]).model_dump(exclude_defaults=True)
+                query = proposal.get("query", "").casefold()
+                if query and query not in MODEL_DISHES:
+                    return {}
+                if query:
+                    proposal["query"] = query
+                    proposal.pop("cuisine", None)
+                return proposal
+            except httpx.HTTPStatusError as error:
+                if error.response.status_code < 500:
+                    return {}
+            except httpx.RequestError:
+                continue
+            except (KeyError, IndexError, ValueError, TypeError):
+                return {}
+    return {}
 
 
 def normalize_request(text):
@@ -179,11 +222,7 @@ def keywords(t):
     _, _, t = exclusions(t)
     t = re.sub(r"non[- ]?veg", "", t)
     t = re.sub(r"\bbiryanis\b", "biryani", t)
-    names = {
-        word.lower()
-        for dish in c.dishes.values()
-        for word in dish["name"].split(" (")[0].split()
-    }
+    names = DISH_WORDS
     return " ".join(
         dict.fromkeys(
             w.removesuffix("s") if w not in names else w
@@ -250,6 +289,16 @@ class Turn:
         start = time.monotonic()
         try:
             result = await invoke(self.auth, name, args)
+        except c.SecondApproval:
+            await self.send(
+                "trace",
+                {
+                    "name": name,
+                    "ms": round((time.monotonic() - start) * 1000),
+                    "status": "AWAITING_SECOND_CONFIRMATION",
+                },
+            )
+            raise
         except Problem:
             await self.send("trace", {"name": name, "error": True})
             raise
@@ -348,7 +397,13 @@ class Turn:
                 return dict(
                     kind="clarify", text="Which meal would you like to review first?"
                 )
-            if pending["needs_extra_confirmation"] and not pending.get("twice"):
+            try:
+                order = await self.call(
+                    "place_order",
+                    confirmation_id=pending["confirmation_id"],
+                    confirm_high_value=pending.get("twice", False),
+                )
+            except c.SecondApproval:
                 pending["twice"] = True
                 s["pending"] = pending
                 return dict(
@@ -356,11 +411,6 @@ class Turn:
                     text=f"This is above ₹2,000. Confirm ₹{pending['total']} a second time?",
                     preview=pending,
                 )
-            order = await self.call(
-                "place_order",
-                confirmation_id=pending["confirmation_id"],
-                confirm_high_value=pending.get("twice", False),
-            )
             s.clear()
             return dict(
                 kind="placed",

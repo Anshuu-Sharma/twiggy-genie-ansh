@@ -120,6 +120,9 @@ def verify(url, require_model):
                 reply["kind"],
                 reply["text"],
             )
+            assert reply["offers"] and all(
+                "dosa" in i["name"].lower() for i in reply["offers"]
+            )
             print(
                 "PASS live Gemini function call, catalog-grounded result and time-of-day suggestions"
             )

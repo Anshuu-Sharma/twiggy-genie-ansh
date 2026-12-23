@@ -62,7 +62,7 @@ Use a Node version supported by the installed Inspector. For its graphical inter
 | add_to_cart | dish_id, quantity, optional expected_version and action | Updated protected cart. Actions include add, set, remove, replace and clear. |
 | view_cart | None | Lines, quantities, restaurant, total, ETA and version |
 | preview_order | None | Cart, address, confirmation_id and expiry |
-| place_order | confirmation_id, optional confirm_high_value | Receipt after an approved, current preview. Above ₹2,000, confirm_high_value requires the client's additional user approval. |
+| place_order | confirmation_id, optional confirm_high_value | Receipt after an approved, current preview. Above ₹2,000 the first call returns SECOND_CONFIRMATION_REQUIRED. Ask again, then repeat with the same id and confirm_high_value=true. |
 | track_order | order_id | Receipt and current simulated status |
 | cancel_order | order_id | Cancellation up to and including ACCEPTED |
 
@@ -97,7 +97,7 @@ Browser testing uses installed Chrome on Windows and Playwright Chromium elsewhe
 
 `product_test.py` uses fresh browser contexts and a generated test account. It covers sign-up and sign-in, empty and filtered restaurant searches, request recovery, dietary declarations, a guest changing a reviewed bag, confirmation, pushed tracking and order history. It exercises keyboard selection and 320, 390, 768 and 1,365 px layouts, and runs axe checks for WCAG 2.0/2.1 A and AA rules on those screens. Screenshots are written under the ignored `artifacts/` directory.
 
-**Production evaluation, 22 December 2026.** The live run completed all 40 sample tasks with 0 measured constraint violations. Each task starts with a fresh account. “Success” includes an appropriate clarification, refusal or independently checked unavailable result. It does not imply 40 purchases. Exact timing, average tool usage and the per-case outcomes are in [eval-live.json](eval-live.json).
+**Production evaluation, 23 December 2026 (UI release `1214b3a`).** The live run completed all 40 sample tasks with 0 measured constraint violations. Each task starts with a fresh account. “Success” includes an appropriate clarification, refusal or independently checked unavailable result. It does not imply 40 purchases. Exact timing, average tool usage and the per-case outcomes are in [eval-live.json](eval-live.json).
 
 The 40 cases contain 13 distinct request texts across different profiles. Separate regression journeys exercise new wording, a budget spelled out in rupees, a missing ingredient declaration, and a second client editing the same bag after a chat restriction. Reproduce those checks with `python verify_meal_safety.py --url https://twiggy-genie-ansh.vercel.app`.
 
@@ -106,7 +106,7 @@ The 40 cases contain 13 distinct request texts across different profiles. Separa
 | Task success | 40 / 40 |
 | Measured constraint violations | 0 |
 | Average tool calls per task, including checkout follow-ups | 3.27 |
-| Average and p95 wall-clock time | 1.974 s mean, 3.176 s at the 95th percentile |
+| Average and p95 wall-clock time | 2.491 s mean, 3.831 s at the 95th percentile |
 | Model inference cost for these 40 tasks | $0. The structured path handled the suite. Hosting cost is excluded. |
 
 [Production report](eval-live.json) · [Architecture and data model](ARCHITECTURE.md) · [Build and verification record](IMPLEMENTATION.md) · [Walkthrough notes](WALKTHROUGH.md)
@@ -122,7 +122,7 @@ The live audio test uploads a synthetic Windows-generated WAV through the UI, ve
 | Initial plan | Codex drafted screens, contracts and test cases from the overview. | Compared with the complete organizer brief and replaced provisional tools with all eight exact names. |
 | Implementation | Codex wrote the Python services, MCP handlers, browser UI, database adapter and tests. | Ran the app locally, executed ownership and concurrency checks, connected the official Inspector and exercised desktop/mobile checkout. |
 | Fixes | Codex investigated bulk-order handling and model availability. | Replayed the failed official case, tested a high-value order through both approvals and made a real provider-backed search on the live URL. |
-| Runtime AI | Gemini proposes validated search arguments for unfamiliar wording. | Commerce validates eligibility. The model receives the user's request and has no order-placement or credential access. |
+| Runtime AI | Gemini proposes validated search arguments for unfamiliar wording. | Commerce validates eligibility. The model receives the request and allowed public dish and cuisine labels. Every attempted provider call, including a retry, reserves a slot in the daily limit. |
 | Additional regression testing | Codex found that “I can’t eat peanuts” could add peanut chikki and “under three hundred rupees” could request three portions. | Separate language tests and HTTP/MCP journeys check both failures and replay earlier checkout previews after a preference changes. |
 | Product UI | Codex implemented catalog discovery, readable reviews, order progress and restaurant-specific order memory. | Replayed the ordering flow with a second browser session editing the shared bag and checked the layouts in Chrome. |
 

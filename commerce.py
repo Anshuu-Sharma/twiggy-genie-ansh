@@ -390,6 +390,13 @@ def preview(uid):
         )
 
 
+class SecondApproval(Problem):
+    message = "SECOND_CONFIRMATION_REQUIRED: Ask the user again before placing this order above ₹2,000."
+
+    def __init__(self):
+        super().__init__(self.message)
+
+
 def place(uid, confirmation_id, confirm_high_value=False):
     with connect(True) as db:
         u = user(db, uid)
@@ -406,24 +413,33 @@ def place(uid, confirmation_id, confirm_high_value=False):
         if not cart.items or quote["total"] != cart.total:
             raise Problem("Bill changed. Preview again.")
         validate_meal(cart, meal_rules(db, uid))
-        if cart.total > 2000 and not confirm_high_value:
-            raise Problem("Above ₹2,000. Ask for separate high-value confirmation.")
-        snapshot = {
-            "cart": cart.model_dump(),
-            "address": u["profile"]["address"],
-            "city": u["profile"]["city"],
-        }
-        oid = "TG-" + key()[:10]
-        db.execute(
-            "INSERT INTO orders VALUES(?,?,?,?,?,NULL)",
-            (oid, uid, confirmation_id, time.time(), json.dumps(snapshot)),
-        )
-        db.execute(
-            "UPDATE users SET cart='{}',version=version+1,group_key=NULL WHERE id=?",
-            (uid,),
-        )
-        db.execute("DELETE FROM meal_rules WHERE owner=?", (uid,))
-        return receipt(db.execute("SELECT * FROM orders WHERE id=?", (oid,)).fetchone())
+        if cart.total > 2000 and (not quote["extra"] or not confirm_high_value):
+            if not quote["extra"]:
+                db.execute(
+                    "UPDATE quotes SET extra=1 WHERE id=? AND owner=?",
+                    (confirmation_id, uid),
+                )
+        else:
+            snapshot = {
+                "cart": cart.model_dump(),
+                "address": u["profile"]["address"],
+                "city": u["profile"]["city"],
+            }
+            oid = "TG-" + key()[:10]
+            db.execute(
+                "INSERT INTO orders VALUES(?,?,?,?,?,NULL)",
+                (oid, uid, confirmation_id, time.time(), json.dumps(snapshot)),
+            )
+            db.execute(
+                "UPDATE users SET cart='{}',version=version+1,group_key=NULL WHERE id=?",
+                (uid,),
+            )
+            db.execute("DELETE FROM meal_rules WHERE owner=?", (uid,))
+            return receipt(
+                db.execute("SELECT * FROM orders WHERE id=?", (oid,)).fetchone()
+            )
+    # Commit the first approval before returning the challenge to the client.
+    raise SecondApproval()
 
 
 def order(uid, order_id, cancel=False):

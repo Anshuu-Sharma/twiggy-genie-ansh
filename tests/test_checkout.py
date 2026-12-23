@@ -169,6 +169,22 @@ def test_large_cart():
     assert c.place(uid, q.confirmation_id, True).status == "PLACED"
 
 
+def test_each_high_value_quote_requires_its_own_first_approval():
+    uid, _ = account()
+    c.edit(uid, "D0001", quantity=8)
+    original = c.preview(uid)
+    with pytest.raises(c.SecondApproval):
+        c.place(uid, original.confirmation_id, True)
+    assert not c.history(uid)
+    c.edit(uid, "D0001", quantity=7, action="set")
+    current = c.preview(uid)
+    with pytest.raises(store.Problem, match="stale"):
+        c.place(uid, original.confirmation_id, True)
+    with pytest.raises(c.SecondApproval):
+        c.place(uid, current.confirmation_id, True)
+    assert c.place(uid, current.confirmation_id, True).cart.total == 2401
+
+
 def test_mcp_sdk(http_service):
     async def exercise():
         import protocol

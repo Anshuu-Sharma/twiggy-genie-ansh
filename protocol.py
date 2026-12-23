@@ -106,7 +106,7 @@ def preview_order(ctx: Context) -> c.Preview:
 def place_order(
     ctx: Context, confirmation_id: str, confirm_high_value: bool = False
 ) -> c.Order:
-    """Use a valid preview confirmation_id only after yes. Above ₹2,000 ask again before setting confirm_high_value."""
+    """After the user approves a preview, pass its confirmation_id. Above ₹2,000 the first call requests a second approval. Ask the user again, then repeat with the same id and confirm_high_value=true."""
     return c.place(account(ctx), confirmation_id, confirm_high_value)
 
 
@@ -161,5 +161,8 @@ async def invoke(auth, name, args):
         raise c.Problem(data["error"]["message"])
     output = data["result"]
     if output.get("isError"):
-        raise c.Problem(output["content"][0]["text"][:300])
+        message = output["content"][0]["text"]
+        if name == "place_order" and message.endswith(c.SecondApproval.message):
+            raise c.SecondApproval()
+        raise c.Problem(message[:300])
     return output.get("structuredContent") or json.loads(output["content"][0]["text"])

@@ -205,8 +205,8 @@ function displayProfile() {
   $("profile-summary").textContent = labels.join(" · ");
 }
 function rememberOrders(orders) {
-  lastOrders = orders;
-  const recent = orders.find(
+  lastOrders = [...orders].sort((a, b) => b.created - a.created);
+  const recent = lastOrders.find(
     (o) =>
       o.status !== "CANCELLED" &&
       o.city === profile.city &&

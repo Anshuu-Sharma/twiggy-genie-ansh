@@ -68,8 +68,34 @@ async def verify(url):
                 headers={"Authorization": "Bearer " + other},
             )
             assert hidden.status_code in (404, 409)
+        client.headers["Authorization"] = "Bearer " + other
+        async with (
+            streamable_http_client(url + "/mcp", http_client=client) as (
+                read,
+                write,
+                _,
+            ),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            cart = await session.call_tool(
+                "add_to_cart", {"dish_id": "D0001", "quantity": 8}
+            )
+            assert cart.structuredContent["total"] == 2744
+            quote = (await session.call_tool("preview_order", {})).structuredContent
+            args = {"confirmation_id": quote["confirmation_id"]}
+            first = await session.call_tool("place_order", args)
+            assert (
+                first.isError
+                and "SECOND_CONFIRMATION_REQUIRED" in first.content[0].text
+            )
+            assert not (await client.get(url + "/api/orders")).json()
+            placed = await session.call_tool(
+                "place_order", args | {"confirm_high_value": True}
+            )
+            assert placed.structuredContent["status"] == "PLACED"
     print(
-        "PASS independent MCP client: 8 tools, safe dish, diet rejection, invalid confirmation, tracking, cancellation and user isolation"
+        "PASS independent MCP client: 8 tools, diet checks, user isolation, tracking, cancellation and separate high-value approvals"
     )
 
 

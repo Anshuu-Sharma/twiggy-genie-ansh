@@ -25,7 +25,7 @@ flowchart LR
 3. The agent sends JSON-RPC requests through the same MCP ASGI application that serves external clients. In-process HTTP avoids an outbound round trip on every internal call. The endpoint validates the bearer and binds the owner to the request context. No tool accepts an owner identifier.
 4. Commerce filters the menu using both profile and turn restrictions. It excludes restaurants outside the current city, applies the open flag, validates every dish and computes whole-rupee totals. Small catalog scans keep the code auditable for 3,000 dishes. No restaurant description reaches the model.
 5. Cart changes are transactional. Writes lock the user's row in PostgreSQL. SQLite uses BEGIN IMMEDIATE. Optional expected versions reject stale edits. A failed mutation rolls back. Replacing a dish removes and adds inside the same transaction.
-6. A preview creates a random owner-bound ID that expires in five minutes. Its cart version covers the address, profile and cart edits. The browser associates each confirmation button with its specific review. Genie waits for yes, asks again above ₹2,000 and calls place_order. Remote clients are responsible for presenting these human approval prompts.
+6. A preview creates a random owner-bound ID that expires in five minutes. Its cart version covers the address, profile and cart edits. The browser associates each confirmation button with its specific review. Genie calls place_order after yes. Above ₹2,000 the server records a first approval on that quote, asks for another and creates the order only when a subsequent call carries the extra confirmation. Remote clients present both human approval prompts.
 7. Commerce checks the owner, time, version, bill and high-value flag again. Order creation, immutable bill snapshot, group-link expiry and cart clearing commit together. A unique quote reference and cart version prevent duplicate orders on concurrent placement. A replay after success reports a stale confirmation. The client can read order history to reconcile.
 8. The simulator calculates status from persisted order creation time, 20 seconds per stage. Cancellation before preparation is terminal. The order stream reports changes to the chat; refreshing recovers status from the database. This works across cold starts without a continuously running scheduler.
 
@@ -41,7 +41,7 @@ The timeline in `web/orders.js` uses the order status received from the server. 
 | users | Random primary key, optional unique email and password hash, validated profile, JSON cart, integer version, JSON conversational state and optional unique group key. |
 | sessions | Primary-key token digest, user foreign key and expiry. Logout removes the active token. |
 | meal_rules | One row per owner with current meal exclusions, dietary category, rupee and minute limits, and any ingredient the catalog cannot verify. |
-| quotes | Random confirmation ID, owner foreign key, reviewed cart version, total and expiry. |
+| quotes | Random confirmation ID, owner foreign key, reviewed cart version, total, expiry and first high-value approval flag. |
 | orders | Order ID, owner, unique quote foreign key, creation time, immutable JSON snapshot and optional cancellation time. Indexed by owner and time. |
 | daily_model_calls | UTC date primary key and atomic request count. Shared by all production workers. |
 

@@ -1,5 +1,9 @@
+import asyncio
+
+import httpx
 import pytest
 
+import genie
 from genie import constraints, normalize_request
 from ordering_language import (
     exclusions,
@@ -107,3 +111,43 @@ def test_original_brief():
         "max_spice": 5,
         "allergens": ["peanut"],
     }
+
+
+@pytest.mark.parametrize("available,expected", [(1, {}), (2, {"query": "dosa"})])
+def test_semantic_search_retries_only_with_quota(monkeypatch, available, expected):
+    attempts = []
+    monkeypatch.setenv("GEMINI_API_KEY", "local-test-placeholder")
+    monkeypatch.setenv("GENIE_MODEL", "test-model")
+    monkeypatch.setattr(genie, "reserve_model_call", lambda: len(attempts) < available)
+
+    async def post(self, url, **kwargs):
+        attempts.append(1)
+        declaration = kwargs["json"]["tools"][0]["functionDeclarations"][0]
+        assert "dosa" in declaration["parameters"]["properties"]["query"]["enum"]
+        request = httpx.Request("POST", url)
+        if len(attempts) == 1:
+            return httpx.Response(503, request=request)
+        data = {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {
+                                "functionCall": {
+                                    "name": "search_restaurants",
+                                    "args": {
+                                        "query": "dosa",
+                                        "cuisine": "South Indian",
+                                    },
+                                }
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+        return httpx.Response(200, json=data, request=request)
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    assert asyncio.run(genie.interpret("a savory crepe")) == expected
+    assert len(attempts) == available
