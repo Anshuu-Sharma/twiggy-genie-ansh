@@ -260,6 +260,7 @@ class Turn:
                 "ms": round((time.monotonic() - start) * 1000),
                 "count": len(result.get("dishes", result.get("items", []))),
                 "total": result.get("total"),
+                "status": result.get("status"),
             },
         )
         return result
@@ -291,7 +292,7 @@ class Turn:
         )
 
     async def run(self, message, action, dish_id, version, confirmation_id=None):
-        t = normalize_request(message)
+        t = normalize_request(message) if action == "chat" else ""
         s = self.state
         if action == "reset":
             s.clear()
@@ -478,28 +479,65 @@ class Turn:
                 )
             dish_id = offered[idx]["id"]
             action = "add"
-        if t in (
-            "my usual",
-            "usual",
-            "reorder",
-            "same again",
-            "repeat my order",
-        ) and s.get("usual"):
-            dish_id = s["usual"]
-            action = "add"
-        if "usual" in t or "reorder" in t or "same again" in t:
-            if not dish_id:
-                recent = next(
-                    (o for o in c.history(self.uid) if o.status != "CANCELLED"), None
+        if re.search(r"\b(?:usual|reorder|same again|repeat my order)\b", t):
+            history = [
+                o
+                for o in c.history(self.uid)
+                if o.status != "CANCELLED" and o.city == self.profile["city"]
+            ]
+            named = re.search(
+                r"\bfrom (.+?)(?:\s+(?:under|within|please|for lunch|for dinner)\b|$)",
+                t,
+            )
+            if named:
+                words = set(re.findall(r"\w+", named[1]))
+                history = [
+                    o
+                    for o in history
+                    if words.issubset(re.findall(r"\w+", o.cart.restaurant.casefold()))
+                ]
+            if not history:
+                return dict(
+                    kind="clarify",
+                    text="I have no previous order matching that kitchen and city. Which dish would you like?",
                 )
-                if not recent:
+            recent = history[0]
+            lines = recent.cart.items
+            if re.match(r"^(?:what|which|where|remind|tell me)", t):
+                return dict(
+                    kind="details",
+                    text="Your last order from "
+                    + recent.cart.restaurant
+                    + " included "
+                    + ", ".join(i.name for i in lines)
+                    + ".",
+                )
+            s.pop("swap", None)
+            if len(lines) > 1:
+                menu = await self.call("get_menu", restaurant_id=lines[0].restaurant_id)
+                previous_ids = {i.id for i in lines}
+                options = [
+                    d | {"restaurant": recent.cart.restaurant}
+                    for d in menu["dishes"]
+                    if d["id"] in previous_ids
+                ]
+                s["offers"] = (
+                    options
+                    if menu["restaurants"] and menu["restaurants"][0]["is_open"]
+                    else []
+                )
+                if not s["offers"]:
                     return dict(
-                        kind="clarify",
-                        text="I don’t have a previous meal yet. What do you feel like?",
+                        kind="unavailable",
+                        text="Those dishes are unavailable with your current preferences.",
                     )
-                dish_id = recent.cart.items[0].id
-                action = "add"
-        if action in {"plus", "minus", "add", "remove"}:
+                return dict(
+                    kind="clarify",
+                    text="Your previous order had several dishes. Which would you like again?",
+                    offers=s["offers"],
+                )
+            dish_id, amount, action = lines[0].id, lines[0].quantity, "menu_add"
+        if action in {"plus", "minus", "add", "menu_add", "remove"}:
             item = next((i for i in items if i["id"] == dish_id), None)
             mode = "add"
             if action == "add":
@@ -524,12 +562,12 @@ class Turn:
                 action=mode,
                 replace_id=s.get("swap"),
                 expected_version=version if version is not None else cart["version"],
-                **(guard(fields) if action in {"add", "plus"} else {}),
+                **(guard(fields) if action in {"add", "menu_add", "plus"} else {}),
             )
             s.pop("swap", None)
             return (
                 await self.preview()
-                if action == "add"
+                if action in {"add", "menu_add"}
                 else dict(kind="edited", text="Your cart is up to date.")
             )
         remove_match = re.fullmatch(

@@ -2,115 +2,225 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#fffaf1" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#18382d" />
+    <meta
+      name="description"
+      content="Find food around you by craving, budget, diet and delivery time. Review your bag and track a simulated order with Twiggy Genie."
+    />
     <title>Twiggy Genie · Your food assistant</title>
     <link rel="stylesheet" href="/assets/style.css" />
+    <link
+      rel="preload"
+      href="/assets/sans.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <script defer src="/assets/lucide.min.js"></script>
     <script type="module" src="/assets/app.js"></script>
   </head>
   <body>
-    <header>
-      <a class="brand" href="/"
-        ><span class="logo"><i data-lucide="soup"></i></span>Twiggy<span
-          >Genie</span
-        ></a
-      ><button id="address">
-        <i data-lucide="map-pin"></i><span>Delivery location</span
-        ><i data-lucide="chevron-down"></i>
-      </button>
-      <nav>
-        <button id="orders"><i data-lucide="receipt-text"></i> Orders</button
-        ><button id="account" aria-label="Account and preferences">
-          <i data-lucide="circle-user-round"></i>
-        </button>
-      </nav>
+    <a class="skip" href="#workspace">Skip to ordering</a>
+    <header class="mast" inert>
+      <div class="mast-inner">
+        <a class="brand" href="/" aria-label="Twiggy Genie home"
+          ><span class="brand-symbol"><i data-lucide="sprout"></i></span
+          ><span>Twiggy <span class="brand-genie">Genie</span></span></a
+        >
+        <nav class="view-nav" aria-label="Order food">
+          <button id="nav-chat" aria-current="page">
+            <i data-lucide="sparkles"></i> Ask Genie
+          </button>
+          <button id="nav-explore">
+            <i data-lucide="utensils"></i> Explore menus
+          </button>
+          <button id="mobile-bag" hidden>
+            <i data-lucide="shopping-bag"></i><span></span
+            ><i data-lucide="arrow-down"></i>
+          </button>
+        </nav>
+        <div class="header-actions">
+          <button id="address" aria-label="Delivery location and preferences">
+            <i data-lucide="map-pin"></i><span>Delivery location</span
+            ><i data-lucide="chevron-down"></i>
+          </button>
+          <button id="orders" aria-label="Orders">
+            <i data-lucide="receipt-text"></i><span>Orders</span>
+          </button>
+          <button id="account" aria-label="Account and preferences">
+            <i data-lucide="user-round"></i>
+          </button>
+        </div>
+      </div>
     </header>
-    <main>
-      <section class="studio">
-        <div class="topline">
-          <span><b class="dot"></b> Genie kitchen</span
-          ><button id="reset"><i data-lucide="square-pen"></i> New chat</button>
-        </div>
-        <section id="welcome">
-          <div class="hero">
-            <div class="hero-copy">
-              <p class="eyebrow">THE FOOD ASSISTANT</p>
-              <h1>What are you<br /><em>craving?</em></h1>
-              <p>
-                Give me a budget, a mood or a must-avoid.<br />I'll find your
-                next meal.
-              </p>
+    <main id="workspace" tabindex="-1" aria-busy="true" inert>
+      <section class="studio" aria-label="Food ordering">
+        <div id="chat-space">
+          <section id="welcome">
+            <div class="hero">
+              <div class="food-photo" aria-hidden="true"></div>
+              <div class="hero-copy">
+                <p class="hero-kicker">
+                  <i data-lucide="sun"></i
+                  ><span id="service-moment">From the kitchen</span>
+                </p>
+                <h1>What are you<br /><em>craving?</em></h1>
+                <p class="hero-description">
+                  Tell me your budget, your diet and how soon you want to eat.
+                </p>
+              </div>
+              <div id="home-compose">
+                <div class="compose-wrap">
+                  <form id="composer">
+                    <i class="compose-star" data-lucide="sparkles"></i>
+                    <textarea
+                      id="message"
+                      rows="1"
+                      maxlength="1500"
+                      placeholder="Try “spicy veg under ₹300”"
+                      aria-label="Message"
+                    ></textarea>
+                    <button
+                      id="voice"
+                      type="button"
+                      title="Speak your request"
+                      aria-label="Voice order"
+                    >
+                      <i data-lucide="mic"></i>
+                    </button>
+                    <button class="send" aria-label="Send message">
+                      <i data-lucide="arrow-up"></i>
+                    </button>
+                  </form>
+                </div>
+              </div>
             </div>
-          </div>
-          <div class="section-title">
-            <h2>On the menu</h2>
-            <small>Ideas to get started</small>
-          </div>
-          <div class="ideas">
-            <button data-prompt="Find a spicy vegetarian meal under ₹300">
-              <img src="/assets/paneer.jpg" alt="" /><span
-                >Spicy &amp; under ₹300 <b>↗</b></span
-              ></button
-            ><button data-prompt="Find quick food within 30 minutes">
-              <img src="/assets/biryani.jpg" alt="" /><span
-                >Ready in 30 min <b>↗</b></span
-              ></button
-            ><button data-prompt="Suggest a light Jain lunch">
-              <img src="/assets/curry.jpg" alt="" /><span
-                >Light Jain lunch <b>↗</b></span
-              >
-            </button>
-          </div>
-        </section>
-        <div id="thread" aria-live="polite"></div>
-        <div class="compose-wrap">
-          <form id="composer">
-            <textarea
-              id="message"
-              rows="1"
-              maxlength="1500"
-              placeholder="Ask Genie for a meal…"
-              aria-label="Message"
-            ></textarea
-            ><button
-              id="voice"
-              type="button"
-              title="Speak your request"
-              aria-label="Voice order"
-            >
-              <i data-lucide="mic"></i></button
-            ><button class="send" aria-label="Send message">
-              <i data-lucide="arrow-up"></i>
-            </button>
-          </form>
-          <div class="composer-foot">
-            <button id="prefs">
-              <i data-lucide="sliders-horizontal"></i> Preferences</button
-            ><span>Simulated food ordering</span>
+            <div class="section-title">
+              <h2>Start with a craving</h2>
+              <button class="quiet-link" id="moment-picks" hidden></button>
+            </div>
+            <div class="ideas">
+              <button data-prompt="Find dinner under ₹300">
+                <img
+                  src="/assets/kitchen.jpg"
+                  alt=""
+                  width="1100"
+                  height="596"
+                /><span class="idea-copy"
+                  ><small>Under ₹300</small><strong>Budget bites</strong></span
+                ><i data-lucide="arrow-up-right"></i>
+              </button>
+              <button data-prompt="Find biryani within 30 minutes">
+                <img
+                  src="/assets/biryani.jpg"
+                  alt=""
+                  width="520"
+                  height="346"
+                /><span class="idea-copy"
+                  ><small>Within 30 min</small
+                  ><strong>Biryani break</strong></span
+                ><i data-lucide="arrow-up-right"></i>
+              </button>
+              <button data-prompt="Suggest something spicy for dinner">
+                <img
+                  src="/assets/curry.jpg"
+                  alt=""
+                  width="520"
+                  height="347"
+                /><span class="idea-copy"
+                  ><small>Spice level 4–5</small
+                  ><strong>Bring the heat</strong></span
+                ><i data-lucide="arrow-up-right"></i>
+              </button>
+            </div>
+            <section aria-labelledby="nearby-title" class="nearby">
+              <div class="section-title">
+                <h2 id="nearby-title">Kitchens near you</h2>
+                <button class="quiet-link" id="see-menus">
+                  Explore all <i data-lucide="arrow-right"></i>
+                </button>
+              </div>
+              <div id="nearby-list" aria-live="polite"></div>
+            </section>
+          </section>
+          <div id="conversation" hidden>
+            <div class="conversation-head">
+              <div>
+                <span class="section-mark"
+                  ><i data-lucide="sparkles"></i> Ask Genie</span
+                >
+                <h1>Your conversation</h1>
+              </div>
+              <button id="reset" class="outline">
+                <i data-lucide="square-pen"></i> New chat
+              </button>
+            </div>
+            <div
+              id="thread"
+              role="log"
+              aria-label="Ordering conversation"
+              aria-relevant="additions"
+            ></div>
+            <div id="chat-compose"></div>
           </div>
         </div>
+        <section id="explore" hidden aria-label="Explore menus"></section>
+        <section id="group-space" hidden aria-label="Group order"></section>
       </section>
-      <aside>
-        <div class="cart-heading">
-          <h2>Your bag</h2>
-          <span id="bagCount">0</span>
-        </div>
-        <div id="bag"></div>
-        <div id="meal-rules" hidden></div>
-        <div class="aside-bottom">
-          <button id="share">
-            <i data-lucide="users"></i> Start a group order</button
-          ><small>Only you can confirm checkout.</small>
+      <aside id="bag-panel" aria-label="Your bag" tabindex="-1">
+        <section class="bag-ticket">
+          <div class="cart-heading">
+            <span class="heading-icon"><i data-lucide="shopping-bag"></i></span>
+            <h2>Your bag</h2>
+            <span id="bagCount">0</span>
+          </div>
+          <div id="bag"></div>
+          <div id="meal-rules" hidden></div>
+          <div class="ticket-edge" aria-hidden="true"></div>
+          <p class="simulation">
+            <i data-lucide="info"></i> Simulated orders · No payment required
+          </p>
+        </section>
+        <div id="personal-panel">
+          <button id="prefs" class="side-link">
+            <span class="side-icon"
+              ><i data-lucide="sliders-horizontal"></i></span
+            ><span
+              ><strong>Meal preferences</strong
+              ><small id="profile-summary"
+                >Delivery, diet and allergens</small
+              ></span
+            ><i data-lucide="chevron-right"></i>
+          </button>
+          <button id="share" class="side-link">
+            <span class="side-icon"><i data-lucide="users"></i></span
+            ><span
+              ><strong>Start a group order</strong
+              ><small>Invite friends to your bag</small></span
+            ><i data-lucide="chevron-right"></i>
+          </button>
+          <button id="usual" class="side-link" hidden>
+            <span class="side-icon"><i data-lucide="history"></i></span
+            ><span><strong>Your last pick</strong><small></small></span
+            ><i data-lucide="chevron-right"></i>
+          </button>
         </div>
       </aside>
     </main>
-    <dialog id="modal">
+
+    <dialog id="modal" aria-labelledby="dialogTitle">
       <div class="dialog-head">
         <h2 id="dialogTitle"></h2>
-        <button id="close" aria-label="Close dialog">×</button>
+        <button id="close" aria-label="Close dialog">
+          <i data-lucide="x"></i>
+        </button>
       </div>
       <div id="dialogContent"></div>
+      <p id="dialog-notice" role="status"></p>
     </dialog>
     <div id="snack" role="status"></div>
   </body>

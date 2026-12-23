@@ -8,6 +8,8 @@ Open the app in an incognito window for a fresh, isolated guest. Select the city
 
 The account menu supports signup, login, speech output and copying the current account’s MCP URL and bearer token. To compare clients, copy the token from the account whose bag you want to see.
 
+**Explore menus** shows open restaurants near your saved delivery location. Filter by cuisine, vegetarian dishes, price per dish, restaurant rating and delivery time. Filters carry into each menu. Use **Add** to bring a dish into Genie for a bill and confirmation. Orders show a five-stage delivery timeline. A new review is available when a friend changes the shared bag. **Your last pick** recalls one dish from a prior order in your city. In chat, try “What was my usual from Chaat Hub 1?” using a kitchen from your history.
+
 The bag shows the active meal budget, ETA and exclusions. “No peanuts for this meal” applies to the bag across chat, MCP and shared edits. “I’m allergic to peanuts” also saves peanut in Preferences and Genie tells you it did so. You can edit saved allergens in Preferences. For an ingredient absent from the dataset, such as sesame, Genie pauses ordering because it cannot verify the request.
 
 For voice input, use the microphone for browser dictation or choose **Account → Transcribe a voice recording**. Submitting a recording sends it to Gemini for transcription. Review the editable transcript and press Send. The server processes the clip in memory. Audio transcription shares the project's daily Gemini limit.
@@ -87,9 +89,13 @@ python verify_meal_safety.py
 python evaluate.py --output eval-results.json
 python journey_test.py
 python browser_test.py
+npm ci --ignore-scripts
+python product_test.py
 ```
 
 Browser testing uses installed Chrome on Windows and Playwright Chromium elsewhere. Install Chromium using `python -m playwright install chromium` when needed. Pass `--url` to the MCP, evaluation and journey scripts for remote checks. Set `TEST_URL` for browser checks. With a configured model, add `--require-model` to the journey test. Headless testing exercises speech API callbacks with test doubles. Actual audio requires a supported browser, microphone access and available speech services.
+
+`product_test.py` uses fresh browser contexts and a generated test account. It covers sign-up and sign-in, empty and filtered restaurant searches, request recovery, dietary declarations, a guest changing a reviewed bag, confirmation, pushed tracking and order history. It exercises keyboard selection and 320, 390, 768 and 1,365 px layouts, and runs axe checks for WCAG 2.0/2.1 A and AA rules on those screens. Screenshots are written under the ignored `artifacts/` directory.
 
 **Production evaluation, 22 December 2026.** The live run completed all 40 sample tasks with 0 measured constraint violations. Each task starts with a fresh account. “Success” includes an appropriate clarification, refusal or independently checked unavailable result. It does not imply 40 purchases. Exact timing, average tool usage and the per-case outcomes are in [eval-live.json](eval-live.json).
 
@@ -118,6 +124,7 @@ The live audio test uploads a synthetic Windows-generated WAV through the UI, ve
 | Fixes | Codex investigated bulk-order handling and model availability. | Replayed the failed official case, tested a high-value order through both approvals and made a real provider-backed search on the live URL. |
 | Runtime AI | Gemini proposes validated search arguments for unfamiliar wording. | Commerce validates eligibility. The model receives the user's request and has no order-placement or credential access. |
 | Additional regression testing | Codex found that “I can’t eat peanuts” could add peanut chikki and “under three hundred rupees” could request three portions. | Separate language tests and HTTP/MCP journeys check both failures and replay earlier checkout previews after a preference changes. |
+| Product UI | Codex implemented catalog discovery, readable reviews, order progress and restaurant-specific order memory. | Replayed the ordering flow with a second browser session editing the shared bag and checked the layouts in Chrome. |
 
 ## Deployment
 

@@ -11,7 +11,8 @@ This document maps the official brief to the shipped prototype. The original pre
 | Bag and review | Quantity controls, full payable total, one restaurant, delivery estimate, group link and review button. The review shows the address and price. Checkout is simulated. |
 | Preferences | City, address, optional coordinates, diet, default budget and allergens. A profile change that would invalidate the cart is rejected until the user resolves the conflict. |
 | Orders | A receipt, persisted item snapshot, status history view by order, cancellation while permitted and status updates streamed to the chat. |
-| Mobile | Single-column layout with an accessible composer fixed above the bottom edge. The bag is below the conversation. Desktop presents a separate sticky bag panel. |
+| Explore menus | Browse restaurants and menus in the saved city, with cuisine, vegetarian, price, rating and ETA filters carried into the restaurant page. Selecting a dish opens a review through Genie's MCP tools. |
+| Mobile | Single-column layout, a composer at the end of chat, and a bag shortcut in mobile navigation. Desktop presents a separate sticky bag panel. |
 | Speech and sharing | Voice dictation populates the composer for review. The account menu enables spoken replies. A shared URL lets guests contribute eligible items. The host controls checkout. |
 
 ## Requirement map
@@ -24,7 +25,7 @@ This document maps the official brief to the shipped prototype. The original pre
 | M4 Agent | genie.py manages per-user context, selections, clarifications, atomic swaps, retries through fresh reviews, read-only Gemini interpretation and high-value approvals. The web and external clients use the same MCP handler. |
 | M5 Guardrails | Ingredient and diet checks run on the server during search and mutation. Closed locations, bad quantities and mismatched owners are rejected. Price is derived from catalog rows. Instructions in restaurant descriptions are omitted from the model and MCP payloads. |
 | M6 Evaluation | evaluate.py executes the original 40 sample intents over HTTP with isolated users and an independent catalog oracle. The production report records each outcome and the metrics. |
-| Good-to-have and bonus | Streaming, actual tool trace, previous-order recall, pushed order updates, Hinglish, browser speech in/out, group orders and time-of-day suggestions are available. |
+| Good-to-have and bonus | Streaming, tool names with outcomes and duration, previous-order recall by kitchen and city, a five-stage timeline pushed into chat, Hinglish, speech in/out, group orders and time-of-day suggestions are available. |
 
 ## Submission evidence
 

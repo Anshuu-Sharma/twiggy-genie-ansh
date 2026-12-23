@@ -1,5 +1,6 @@
-import asyncio
+import json
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 
 import httpx
 import pytest
@@ -18,6 +19,31 @@ def database(tmp_path, monkeypatch):
     monkeypatch.setattr(store, "DB", str(tmp_path / "state.sqlite"))
     monkeypatch.setenv("GENIE_MODEL", "off")
     store.init()
+
+
+@pytest.fixture(scope="module")
+def http_service(tmp_path_factory):
+    # The official SDK starts one session manager per app lifespan.
+    with pytest.MonkeyPatch.context() as env:
+        env.delenv("DATABASE_URL", raising=False)
+        env.setattr(
+            store, "DB", str(tmp_path_factory.mktemp("http") / "startup.sqlite")
+        )
+        with TestClient(app, base_url="http://localhost") as client:
+            yield client
+
+
+@pytest.fixture
+def signed_http(http_service):
+    @contextmanager
+    def as_user(token):
+        http_service.headers["Authorization"] = "Bearer " + token
+        try:
+            yield http_service
+        finally:
+            del http_service.headers["Authorization"]
+
+    return as_user
 
 
 def account(**kwargs):
@@ -143,13 +169,12 @@ def test_large_cart():
     assert c.place(uid, q.confirmation_id, True).status == "PLACED"
 
 
-def test_mcp_sdk():
+def test_mcp_sdk(http_service):
     async def exercise():
         import protocol
 
         uid, token = account(diet="veg")
         async with (
-            protocol.mcp.session_manager.run(),
             httpx.AsyncClient(
                 transport=httpx.ASGITransport(app=protocol.endpoint),
                 headers={"Authorization": "Bearer " + token},
@@ -177,11 +202,11 @@ def test_mcp_sdk():
                 ).structuredContent
                 assert cart["total"] == c.view(uid).total
 
-    asyncio.run(exercise())
+    http_service.portal.call(exercise)
 
 
-def test_http_auth_profile_and_groups():
-    client = TestClient(app, base_url="http://localhost")
+def test_http_auth_profile_and_groups(http_service):
+    client = http_service
     assert client.post("/mcp", json={}).status_code == 401
     assert client.get("/api/cart").status_code == 401
     auth = {"email": "qa@example.test", "password": "sample-password"}
@@ -196,6 +221,10 @@ def test_http_auth_profile_and_groups():
     h = {"Authorization": "Bearer " + token}
     group = client.post("/api/group", headers=h).json()["path"].split("=")[1]
     guest = client.get("/api/group/" + group).json()
+    assert guest["options"] and all(
+        d["restaurant"] == c.restaurants[d["restaurant_id"]]["name"]
+        for d in guest["options"]
+    )
     added = client.post(
         "/api/group/" + group,
         json={
@@ -224,3 +253,93 @@ def test_http_auth_profile_and_groups():
 def test_model_quota():
     with ThreadPoolExecutor(max_workers=5) as pool:
         assert sum(pool.map(lambda _: store.reserve_model_call(), range(60))) == 50
+
+
+def test_menu_browser_keeps_filters_and_profile(signed_http):
+    _, token = account(allergens=["peanut"])
+    filters = dict(
+        cuisine="South Indian", veg="true", min_rating=4, max_price=299, max_eta=45
+    )
+    with signed_http(token) as client:
+        data = client.get("/api/restaurants", params=filters).json()
+        assert data["restaurants"]
+        for kitchen in data["restaurants"]:
+            assert (
+                kitchen["is_open"]
+                and kitchen["rating"] >= 4
+                and kitchen["cuisine"] == "South Indian"
+            )
+            menu = client.get(
+                "/api/restaurants/" + kitchen["id"] + "/menu", params=filters
+            ).json()
+            assert menu["dishes"] and all(
+                i["restaurant_id"] == kitchen["id"]
+                and i["veg_type"] == "veg"
+                and i["price"] <= 299
+                and i["eta"] <= 45
+                and "peanut" not in i["allergens"]
+                for i in menu["dishes"]
+            )
+        assert not client.get(
+            "/api/restaurants", params={"query": "unlisted food"}
+        ).json()["restaurants"]
+        assert (
+            client.get("/api/restaurants", params={"min_rating": 7}).status_code == 422
+        )
+
+
+def chat_result(client, **payload):
+    events = [
+        json.loads(line)
+        for line in client.post("/api/chat", json=payload).text.splitlines()
+    ]
+    return next(event["data"] for event in events if event["event"] == "done")
+
+
+def test_history_respects_named_kitchen_and_read_only_questions(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0001", 2)
+    c.place(uid, c.preview(uid).confirmation_id)
+    other = next(d for d in c.search(uid).dishes if d.restaurant_id != "R001")
+    c.edit(uid, other.id)
+    c.place(uid, c.preview(uid).confirmation_id)
+    with signed_http(token) as client:
+        missing = chat_result(client, message="My usual from Imaginary Kitchen")
+        assert missing["kind"] == "clarify" and not missing["cart"]["items"]
+        lookup = chat_result(client, message="What was my usual from Chaat Hub 1?")
+        assert (
+            lookup["kind"] == "details"
+            and "Mysore" in lookup["text"]
+            and not lookup["cart"]["items"]
+        )
+        repeat = chat_result(client, message="My usual from Chaat Hub 1")
+        assert repeat["kind"] == "preview" and [
+            (i["id"], i["quantity"]) for i in repeat["cart"]["items"]
+        ] == [("D0001", 2)]
+        assert len(c.history(uid)) == 2
+        assert client.get("/api/me").json()["pending"]
+        c.edit(uid, "D0001", 1, "set")
+        assert client.get("/api/me").json()["pending"] is None
+
+
+def test_history_clarifies_a_multi_item_order_and_menu_add_is_one_portion(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0001")
+    c.edit(uid, "D0002")
+    c.place(uid, c.preview(uid).confirmation_id)
+    with signed_http(token) as client:
+        choice = chat_result(client, message="Repeat my order")
+        assert choice["kind"] == "clarify" and not choice["cart"]["items"]
+        assert {i["id"] for i in choice["offers"]} == {"D0001", "D0002"}
+        offers = chat_result(client, message="Show me two portions of dosa for dinner")
+        dish = offers["offers"][0]
+        assert dish["quantity"] == 2
+        review = chat_result(
+            client,
+            action="menu_add",
+            dish_id=dish["id"],
+            version=offers["cart"]["version"],
+        )
+        assert (
+            review["kind"] == "preview" and review["cart"]["items"][0]["quantity"] == 1
+        )

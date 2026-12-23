@@ -2,10 +2,11 @@
 
 import asyncio
 import json
+import time
 from contextlib import asynccontextmanager
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -89,7 +90,12 @@ async def voice_note(request: Request):
 
 @app.get("/api/config")
 def config():
-    return {"cities": list(CITIES), "allergens": ALLERGENS, "moment": moment()}
+    return {
+        "cities": list(CITIES),
+        "allergens": ALLERGENS,
+        "cuisines": sorted({r["cuisine"] for r in commerce.restaurants.values()}),
+        "moment": moment(),
+    }
 
 
 @app.post("/api/eval/token")
@@ -140,13 +146,21 @@ def me(request: Request):
     with connect() as db:
         row = user(db, uid)
         rules = meal_rules(db, uid)
+        pending = row["chat"].get("pending")
+        if pending:
+            valid = db.execute(
+                "SELECT id FROM quotes WHERE id=? AND owner=? AND version=? AND expires>?",
+                (pending["confirmation_id"], uid, row["version"], time.time()),
+            ).fetchone()
+            if not valid:
+                pending = None
     return {
         "meal_rules": rules,
         "profile": row["profile"],
         "cart": commerce.view(uid),
         "orders": commerce.history(uid),
         "offers": row["chat"].get("offers", []),
-        "pending": row["chat"].get("pending"),
+        "pending": pending,
     }
 
 
@@ -164,24 +178,32 @@ def preferences(profile: Profile, request: Request):
     return profile
 
 
-@app.get("/api/restaurants")
-def restaurants(
-    request: Request,
+def menu_filters(
     cuisine: str | None = None,
     veg: bool = False,
-    max_price: int | None = None,
-    min_rating: float = 0,
-    max_eta: int | None = None,
-    query: str = "",
+    max_price: int | None = Query(None, ge=0),
+    min_rating: float = Query(0, ge=0, le=5),
+    max_eta: int | None = Query(None, ge=0),
+    query: str = Query("", max_length=150),
 ):
-    return commerce.search(
-        owner(request), **{k: v for k, v in locals().items() if k != "request"}
+    return dict(
+        cuisine=cuisine,
+        veg=veg,
+        max_price=max_price,
+        min_rating=min_rating,
+        max_eta=max_eta,
+        query=query,
     )
 
 
+@app.get("/api/restaurants")
+def restaurants(request: Request, filters: dict = Depends(menu_filters)):
+    return commerce.search(owner(request), **filters)
+
+
 @app.get("/api/restaurants/{rid}/menu")
-def menu(rid: str, request: Request):
-    return commerce.search(owner(request), restaurant_id=rid)
+def menu(rid: str, request: Request, filters: dict = Depends(menu_filters)):
+    return commerce.search(owner(request), restaurant_id=rid, **filters)
 
 
 @app.get("/api/cart")
@@ -251,6 +273,7 @@ class Chat(BaseModel):
     action: Literal[
         "chat",
         "add",
+        "menu_add",
         "plus",
         "minus",
         "remove",
@@ -336,7 +359,13 @@ def group_view(code: str):
     data = commerce.search(
         uid, restaurant_id=cart.items[0].restaurant_id if cart.items else None, limit=50
     )
-    return {"cart": cart, "options": data.dishes}
+    names = {r.id: r.name for r in data.restaurants}
+    return {
+        "cart": cart,
+        "options": [
+            d.model_dump() | {"restaurant": names[d.restaurant_id]} for d in data.dishes
+        ],
+    }
 
 
 class Contribution(BaseModel):

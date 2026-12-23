@@ -12,6 +12,8 @@
 
 ## Multi-turn cart demo
 
+Open **Explore menus** and choose vegetarian, under ₹300 and within 45 minutes. Open a kitchen, inspect a dish’s declared allergens and add it to review. Share the bag and add a second dish in an incognito window. Returning to the host tab invalidates the old review. Review the current bill, confirm and watch the timeline change in chat. The same sequence is automated in `product_test.py`.
+
 For a multi-turn demo, start with the ₹343 Mysore Masala Dosa (D0001) in a Bengaluru bag with a ₹500 budget. Ask for lunch, then “make it cheaper.” Genie calculates ₹157 remaining for an addition. When you request a cheaper replacement, it credits the old dish, shows alternatives and keeps the original line until you choose. Asking the price of the first option leaves the bag unchanged. A request to remove paneer when only dosa is present prompts for clarification.
 
 ## Failures worth explaining

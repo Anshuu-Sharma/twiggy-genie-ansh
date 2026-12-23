@@ -14,6 +14,7 @@ flowchart LR
   Commerce --> DB[(User state and snapshots)]
   Agent --> DB
   Browser -->|SSE status stream| Status[Order simulator]
+  Browser -->|Browse kitchens and menus| REST
   Status --> DB
 ```
 
@@ -29,6 +30,10 @@ flowchart LR
 8. The simulator calculates status from persisted order creation time, 20 seconds per stage. Cancellation before preparation is terminal. The order stream reports changes to the chat; refreshing recovers status from the database. This works across cold starts without a continuously running scheduler.
 
 ## Data model
+
+The two discovery views share the same query filters in `web/catalog.js`. Restaurant and menu HTTP routes validate the same parameters and use `commerce.search`. Choosing a dish sends a structured one-portion action to Genie and uses the same MCP cart and preview tools as a typed request. The receipt displays the returned total and delivery address. The browser checks quote age and cart version and refreshes on tab focus. The commerce service validates the quote again when placing the order.
+
+The timeline in `web/orders.js` uses the order status received from the server. The Orders panel and chat update from the same SSE events. A named-kitchen recall looks up the signed-in user's uncancelled order history for their current city. A question about that history reads it. When a previous order had multiple items, Genie asks which dish to repeat.
 
 | Entity | Fields and relationships |
 | --- | --- |
