@@ -107,13 +107,17 @@ def receipt(row):
 
 def history(uid):
     with connect() as db:
-        return [
-            receipt(r)
-            for r in db.execute(
-                "SELECT * FROM orders WHERE owner=? ORDER BY created DESC LIMIT 50",
-                (uid,),
-            )
-        ]
+        return read_history(db, uid)
+
+
+def read_history(db, uid):
+    return [
+        receipt(r)
+        for r in db.execute(
+            "SELECT * FROM orders WHERE owner=? ORDER BY created DESC LIMIT 50",
+            (uid,),
+        )
+    ]
 
 
 def travel(r, p):

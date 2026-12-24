@@ -1710,3 +1710,10 @@ dialog::backdrop {
     animation: none !important;
   }
 }
+
+.constraint-chips { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0; align-items:center }
+.constraint-chips span, .edit-request { padding:5px 10px; border-radius:14px; font-size:12px; font-weight:600; line-height:1.4; overflow-wrap:anywhere; background:#ebf3e9; color:#204932 }
+.constraint-chips .edit-request { border:1px solid #809382; background:white; text-decoration:underline; min-height:32px }
+.match-note, .dish-card .match-note { font-size:13px; line-height:1.45; color:#24533c; margin:6px 0; font-weight:500 }
+.tool-trace > div > div { display:flex; align-items:center; gap:6px; padding:3px 0; overflow-wrap:anywhere }
+.tool-trace svg { width:14px; height:14px; flex-shrink:0 }

@@ -15,6 +15,7 @@ from ordering_language import (
     exclusions,
     money_and_time,
     normalize_numbers,
+    normalize_preferences,
     personal_allergens,
     portion_count,
 )
@@ -66,6 +67,7 @@ DISH_FAMILIES = {
     "biryani",
     "dosa",
     "idli",
+    "upma",
     "vada",
     "chaat",
     "paratha",
@@ -84,7 +86,7 @@ MODEL_DISHES = sorted(set(DISH_NAMES) | (DISH_FAMILIES & DISH_WORDS))
 MODEL_CUISINES = sorted({place["cuisine"] for place in c.restaurants.values()})
 
 
-async def interpret(text):
+async def interpret(text, usage=None):
     """Offer only known dish terms and cuisine labels for a read-only search."""
     token = os.getenv("GEMINI_API_KEY", "").strip()
     if not token or os.getenv("GENIE_MODEL", "off").strip() == "off":
@@ -132,6 +134,8 @@ async def interpret(text):
         for _ in range(2):
             if not reserve_model_call():
                 return {}
+            if usage is not None:
+                usage["attempts"] += 1
             try:
                 response = await client.post(
                     f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
@@ -139,6 +143,13 @@ async def interpret(text):
                     json=body,
                 )
                 response.raise_for_status()
+                if usage is not None:
+                    tokens = (
+                        response.json().get("usageMetadata", {}).get("totalTokenCount")
+                    )
+                    if isinstance(tokens, int):
+                        usage["tokens"] += tokens
+                        usage["metered"] += 1
                 parts = response.json()["candidates"][0]["content"]["parts"]
                 call = next(
                     (p["functionCall"] for p in parts if "functionCall" in p), {}
@@ -166,7 +177,7 @@ async def interpret(text):
 
 
 def normalize_request(text):
-    text = text.strip().casefold().strip(" .?!")
+    text = normalize_preferences(text.strip().casefold().strip(" .?!"))
     for original, replacement in [
         ("shakahari", "vegetarian"),
         ("bina ", "without "),
@@ -227,6 +238,7 @@ def keywords(t):
     t = re.sub(r"non[- ]?veg", "", t)
     t = re.sub(r"\bbiryanis\b", "biryani", t)
     names = DISH_WORDS
+    t = re.sub(r"[^\w-]+", " ", t)
     return " ".join(
         dict.fromkeys(
             w.removesuffix("s") if w not in names else w
@@ -285,6 +297,7 @@ class Turn:
         self.state, self.profile = record["chat"], record["profile"]
         self.calls = 0
         self.model = False
+        self.usage = dict(attempts=0, tokens=0, metered=0)
         self.saved_allergens = []
 
     async def call(self, name, **args):
@@ -317,6 +330,40 @@ class Turn:
             },
         )
         return result
+
+    async def match_dishes(self, args, alternatives, named, items, replacing):
+        """Round-robin distinct matches so each requested family gets a slot."""
+        places, groups = {}, []
+        for term in alternatives or [args["query"]]:
+            filters = dict(args, query=term)
+            if alternatives:
+                filters["cuisine"] = None
+            data = await self.call("search_restaurants", **filters)
+            places.update((r["id"], r) for r in data["restaurants"])
+            group = []
+            for dish in data["dishes"]:
+                if (
+                    items
+                    and (not replacing or len(items) > 1)
+                    and dish["restaurant_id"] != items[0]["restaurant_id"]
+                ):
+                    continue
+                if (
+                    term
+                    and not named
+                    and not all(
+                        w in dish["name"].casefold() for w in term.casefold().split()
+                    )
+                ):
+                    continue
+                group.append(dish)
+            groups.append(group)
+        return [
+            group[i]
+            for i in range(max(map(len, groups)))
+            for group in groups
+            if i < len(group)
+        ], places
 
     async def preview(self):
         quote = await self.call("preview_order")
@@ -629,7 +676,7 @@ class Turn:
         )
         hindi_remove = re.fullmatch(r"(.+?)\s+hata do", t)
         resize = re.fullmatch(
-            r"(?:make (?:it|that)|(?:set )?(?:the )?quantity(?: to)?)\s+(\d+|one|two|three|do|teen)(?: please)?",
+            r"(?:please )?(?:make (?:it|that)|(?:set )?(?:the )?quantity(?: to)?)\s+(\d+|one|two|three|do|teen)(?: please)?",
             t,
         )
         double = re.fullmatch(r"double (.+)", t)
@@ -684,6 +731,14 @@ class Turn:
                     )
             t = swap_match[2]
         requested = keywords(t)
+        parts = re.split(r"\s+or\s+", exclusions(t)[2])
+        alternatives = list(dict.fromkeys(keywords(part) for part in parts))
+        if "" in alternatives or len(alternatives) < 2:
+            alternatives = []
+        if len(alternatives) > 3:
+            return dict(
+                kind="clarify", text="Which three dishes should I compare first?"
+            )
         cuisine = next(
             (
                 r["cuisine"]
@@ -745,7 +800,7 @@ class Turn:
                 t,
             )
         ):
-            proposal = await interpret(t)
+            proposal = await interpret(t, self.usage)
             self.model = bool(proposal)
             if not proposal.get("query") and not proposal.get("cuisine"):
                 return dict(
@@ -786,21 +841,9 @@ class Turn:
         if cheaper_unit_price is not None:
             ceiling = cheaper_unit_price * amount
             args["max_price"] = min(args.get("max_price", ceiling), ceiling)
-        data = await self.call("search_restaurants", **args)
-        found = data["dishes"]
-        if requested and not named:
-            # Catalog discovery also searches kitchen names. A dish request
-            # should not return everything sold by a similarly named kitchen.
-            words = requested.casefold().split()
-            found = [
-                dish
-                for dish in found
-                if all(w in dish["name"].casefold() for w in words)
-            ]
-        if items and (not s.get("swap") or len(items) > 1):
-            found = [
-                i for i in found if i["restaurant_id"] == items[0]["restaurant_id"]
-            ]
+        found, places = await self.match_dishes(
+            args, alternatives, named, items, s.get("swap")
+        )
         if "cheaper" in t:
             found.sort(key=lambda i: i["price"])
         if "quick" in t or "fast" in t:
@@ -845,7 +888,6 @@ class Turn:
                 + " with your current filters and cart. Would you like a different dish?",
             )
         offers = []
-        places = {r["id"]: r for r in data["restaurants"]}
         for item in found:
             if not any(i["name"] == item["name"] for i in offers):
                 offers.append(
@@ -864,7 +906,7 @@ class Turn:
                 t,
             )
         )
-        if swap or (wants_add and not browsing):
+        if not alternatives and (swap or (wants_add and not browsing)):
             pick = offers[0]
             await self.call(
                 "add_to_cart",
@@ -913,5 +955,7 @@ class Turn:
                 "profile": profile,
                 "calls": self.calls,
                 "model": self.model,
+                "usage": self.usage,
+                "preferences": self.state.get("fields", {}),
             },
         )

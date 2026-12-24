@@ -22,3 +22,7 @@ evaluate.py
 *_test.py
 verify_*.py
 seed_demo.py
+extended-results.json
+semantic-results.json
+eval-local.json
+extended-local.json

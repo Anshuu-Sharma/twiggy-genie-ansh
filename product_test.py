@@ -7,6 +7,8 @@ from uuid import uuid4
 from playwright.sync_api import expect, sync_playwright
 
 URL = os.getenv("TEST_URL", "http://127.0.0.1:8765").rstrip("/")
+if URL.startswith("https://"):
+    expect.set_options(timeout=45000)
 ASSETS = Path(__file__).parent
 EVIDENCE = ASSETS / "artifacts"
 AXE = ASSETS / "node_modules" / "axe-core" / "axe.min.js"

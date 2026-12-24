@@ -36,8 +36,13 @@ from voice import transcribe
 @asynccontextmanager
 async def lifespan(app):
     init()
-    async with protocol.mcp.session_manager.run():
-        yield
+    try:
+        async with protocol.mcp.session_manager.run():
+            yield
+    finally:
+        from postgres import shutdown
+
+        shutdown()
 
 
 app = FastAPI(title="Twiggy Genie", lifespan=lifespan)
@@ -146,6 +151,7 @@ def me(request: Request):
     with connect() as db:
         row = user(db, uid)
         rules = meal_rules(db, uid)
+        orders = commerce.read_history(db, uid)
         pending = row["chat"].get("pending")
         if pending:
             valid = db.execute(
@@ -157,8 +163,8 @@ def me(request: Request):
     return {
         "meal_rules": rules,
         "profile": row["profile"],
-        "cart": commerce.view(uid),
-        "orders": commerce.history(uid),
+        "cart": commerce.build_cart(row, check_diet=False),
+        "orders": orders,
         "offers": row["chat"].get("offers", []),
         "pending": pending,
     }

@@ -22,6 +22,7 @@ from ordering_language import (
         ("I have a soy and peanut allergy", {"soy", "peanut"}),
         ("Egg, milk and almond free please", {"egg", "dairy", "tree_nut"}),
         ("no peanuts and no dairy", {"peanut", "dairy"}),
+        ("no spicy food or peanuts", {"peanut"}),
         ("no nuts", {"peanut", "tree_nut"}),
         ("tree nut allergy", {"tree_nut"}),
         ("avoid groundnuts, wheat and prawns", {"peanut", "gluten", "shellfish"}),
@@ -129,6 +130,7 @@ def test_semantic_search_retries_only_with_quota(monkeypatch, available, expecte
         if len(attempts) == 1:
             return httpx.Response(503, request=request)
         data = {
+            "usageMetadata": {"totalTokenCount": 142},
             "candidates": [
                 {
                     "content": {
@@ -145,10 +147,26 @@ def test_semantic_search_retries_only_with_quota(monkeypatch, available, expecte
                         ]
                     }
                 }
-            ]
+            ],
         }
         return httpx.Response(200, json=data, request=request)
 
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
-    assert asyncio.run(genie.interpret("a savory crepe")) == expected
+    usage = dict(attempts=0, tokens=0, metered=0)
+    assert asyncio.run(genie.interpret("a savory crepe", usage)) == expected
+    assert usage == dict(
+        attempts=available, tokens=142 if expected else 0, metered=int(bool(expected))
+    )
     assert len(attempts) == available
+
+
+def test_semantic_benchmark_prompts_reach_interpreter():
+    from verify_semantic import CASES, DISHES, PLACES
+
+    for prompt, family in CASES:
+        assert family in genie.MODEL_DISHES
+        assert not genie.keywords(normalize_request(prompt)), prompt
+        assert any(
+            family in d["name"].lower() and PLACES[d["restaurant_id"]]["is_open"]
+            for d in DISHES.values()
+        )

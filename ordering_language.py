@@ -123,14 +123,14 @@ INGREDIENT = re.compile(
     + r")\b"
 )
 PREFIX = re.compile(
-    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
+    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|leave out|omit|(?:doesn't|does not|shouldn't|should not|must not) (?:contain|include|have)|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
     re.I,
 )
 END = re.compile(
     r"[.;!?]|\b(?:so|but|under|below|within|because|budget|please|today|tonight|this time|for this meal|less than|that arrives|(?:and\s+)?(?:i(?:'m)?|order|find|show|suggest|give|get|add|deliver|make|looking)\b|in (?:my|the|this|any) (?:food|meal|dish|order)|for (?:me|my|lunch|dinner|breakfast))\b"
 )
 SUFFIX = re.compile(
-    r"\b([\w-]+(?:[ -]nuts?)?)\s*[- ](?:free|allerg(?:y|ies)|intoleran(?:t|ce)|sensitivity|nahi|(?:makes?|gets?) me sick|(?:is|are) (?:off[- ]limits|a no[- ]go))\b"
+    r"\b([\w-]+(?:[ -]nuts?)?)\s*[- ](?:free|allerg(?:y|ies)|intoleran(?:t|ce)|sensitivity|nahi|(?:makes?|gets?) me sick|(?:is|are) (?:forbidden|off[- ]limits|a no[- ]go))\b"
 )
 UNSPECIFIED = re.compile(
     r"\b(?:have|has|severe|food|my|an?)\s+(?:food\s+)?allerg(?:y|ies)\b"
@@ -223,3 +223,37 @@ def personal_allergens(text):
     ):
         labels.update(exclusions("avoid " + match[1])[0])
     return sorted(labels)
+
+
+# Resolve sensory preferences before parsing "no X" as a missing ingredient.
+MILD = re.compile(
+    r"\b(?:(?:i\s+)?(?:do not|don't|dont)\s+want\s+(?:anything\s+|any\s+)?(?:spicy|hot and spicy)"
+    r"|(?:nothing|not|no|non)[ -]+(?:too )?spicy|low spice|mirch[i]? nahi(?: chahiye)?|kam teekha)\b(?: food)?"
+)
+
+
+def normalize_preferences(text):
+    text = text.replace("’", "'")
+    # Keep the exclusion in "no spicy food or peanuts" after extracting heat.
+    text = MILD.sub(
+        lambda m: (
+            "mild"
+            + (
+                "; avoid "
+                if re.match(
+                    r"\s*(?:,|and\b|or\b)\s*(?:" + INGREDIENT.pattern + r")",
+                    text[m.end() :],
+                )
+                else ""
+            )
+        ),
+        text,
+    )
+    text = re.sub(r"\bkeep ([\w -]{1,60}?) out\b", r"avoid \1", text)
+    text = re.sub(r"\b(?:do not|don't|dont) want (?!to\b)", "avoid ", text)
+    # A qualified yes is an edit, never consent to the previous bill.
+    return re.sub(
+        r"^(?:yes|yeah|haan|ok|okay)[ ,]+(?:but |and )?(?:please )?(?=make |set |double |swap |replace |remove )",
+        "",
+        text,
+    )

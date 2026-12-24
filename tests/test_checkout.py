@@ -360,3 +360,76 @@ def test_history_clarifies_a_multi_item_order_and_menu_add_is_one_portion(signed
         assert (
             review["kind"] == "preview" and review["cart"]["items"][0]["quantity"] == 1
         )
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "I do not want peanuts",
+        "I don't want peanuts",
+        "keep peanuts out",
+        "please leave out peanuts",
+        "peanuts are forbidden",
+        "no peanuts",
+        "make sure there are no peanuts",
+        "something that doesn't contain peanuts",
+    ],
+)
+def test_exclusion_reaches_commerce(signed_http, phrase):
+    uid, token = account()
+    with signed_http(token) as client:
+        reply = chat_result(client, message=phrase + ". Order lemon rice")
+        assert "peanut" in reply["meal_rules"]["allergens"]
+        assert not reply["cart"]["items"]
+        assert all("peanut" not in x["allergens"] for x in reply.get("offers", []))
+        assert client.post("/api/cart/items", json={"dish_id": "D0015"}).is_error
+        assert not c.history(uid)
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "I do not want spicy food",
+        "mild, no spicy food",
+        "mirchi nahi chahiye",
+        "low spice",
+        "nothing spicy",
+    ],
+)
+def test_mild(signed_http, phrase):
+    with signed_http(account()[1]) as client:
+        reply = chat_result(client, message=phrase)
+        assert reply["offers"] and all(x["spice_level"] <= 3 for x in reply["offers"])
+
+
+def test_alternatives_and_edit_before_confirmation(signed_http):
+    uid, token = account()
+    with signed_http(token) as client:
+        options = chat_result(client, message="Show me dosa or upma under ₹400")[
+            "offers"
+        ]
+        assert all(
+            any(name in x["name"].lower() for x in options) for name in ("upma", "dosa")
+        )
+        assert all(x["price"] < 400 for x in options)
+        chat_result(client, message="clear cart")
+        c.edit(uid, "D0001")
+        old = chat_result(client, message="checkout")["preview"]
+        changed = chat_result(client, message="Yes, but make it two.")["preview"]
+        assert changed["total"] == 2 * old["total"] and not c.history(uid)
+        with pytest.raises(store.Problem):
+            c.place(uid, old["confirmation_id"])
+
+
+def test_edit_form_preserves_avoidance(signed_http):
+    with signed_http(account()[1]) as client:
+        chat_result(client, message="show me dinner without peanuts under 300")
+        reply = chat_result(
+            client, message="Show me mild dosa up to ₹400 within 45 minutes"
+        )
+        assert reply["meal_rules"] == {
+            "max_price": 400,
+            "max_eta": 45,
+            "allergens": ["peanut"],
+        }
+        assert reply["offers"] and all(x["spice_level"] <= 3 for x in reply["offers"])

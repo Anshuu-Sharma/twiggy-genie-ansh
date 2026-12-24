@@ -88,14 +88,10 @@ def digest(value):
 @contextmanager
 def connect(write=False):
     if os.getenv("DATABASE_URL"):
-        from postgres import Database
+        from postgres import transaction
 
-        db = Database(os.environ["DATABASE_URL"], write)
-        try:
+        with transaction(os.environ["DATABASE_URL"], write) as db:
             yield db
-            db.conn.commit()
-        finally:
-            db.conn.close()
         return
     db = sqlite3.connect(DB, timeout=10)
     db.row_factory = sqlite3.Row

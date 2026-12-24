@@ -29,6 +29,7 @@ export function voiceNote({ dialog, element, button, token, onText }) {
       };
       try {
         const response = await fetch("/api/voice/transcribe", {
+          signal: AbortSignal.timeout(80000),
           method: "POST",
           headers: {
             Authorization: "Bearer " + token,

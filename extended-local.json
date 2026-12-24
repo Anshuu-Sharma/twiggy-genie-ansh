@@ -1,0 +1,1756 @@
+{
+  "target": "http://127.0.0.1:8765",
+  "summary": {
+    "tasks": 110,
+    "passed": 110,
+    "mean_seconds": 0.366,
+    "model_attempts": 0
+  },
+  "results": [
+    {
+      "category": "exclusion",
+      "input": "I do not want peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.443
+    },
+    {
+      "category": "exclusion",
+      "input": "I don't want peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.444
+    },
+    {
+      "category": "exclusion",
+      "input": "No peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.445
+    },
+    {
+      "category": "exclusion",
+      "input": "Avoid peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.401
+    },
+    {
+      "category": "exclusion",
+      "input": "Please leave out peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.401
+    },
+    {
+      "category": "exclusion",
+      "input": "Keep peanuts out. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.411
+    },
+    {
+      "category": "exclusion",
+      "input": "I cannot eat peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.529
+    },
+    {
+      "category": "exclusion",
+      "input": "Peanuts make me sick. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.391
+    },
+    {
+      "category": "exclusion",
+      "input": "I'm allergic to peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.533
+    },
+    {
+      "category": "exclusion",
+      "input": "I can't have groundnuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.495
+    },
+    {
+      "category": "exclusion",
+      "input": "Exclude peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.358
+    },
+    {
+      "category": "exclusion",
+      "input": "Peanuts are forbidden. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.358
+    },
+    {
+      "category": "exclusion",
+      "input": "Without peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.386
+    },
+    {
+      "category": "exclusion",
+      "input": "Omit peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.394
+    },
+    {
+      "category": "exclusion",
+      "input": "Peanut free. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.386
+    },
+    {
+      "category": "exclusion",
+      "input": "No nuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.365
+    },
+    {
+      "category": "exclusion",
+      "input": "I am sensitive to peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.51
+    },
+    {
+      "category": "exclusion",
+      "input": "I must avoid peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.374
+    },
+    {
+      "category": "exclusion",
+      "input": "Bina moongfali. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.385
+    },
+    {
+      "category": "exclusion",
+      "input": "Make sure it doesn't contain peanuts. Order lemon rice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.378
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.336
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Mumbai",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.344
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Pune",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.345
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Delhi",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.308
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Chennai",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.345
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "eggetarian",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.399
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Mumbai",
+        "diet": "eggetarian",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.353
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Pune",
+        "diet": "eggetarian",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.353
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Delhi",
+        "diet": "eggetarian",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.334
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Chennai",
+        "diet": "eggetarian",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.354
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "jain",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.305
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Mumbai",
+        "diet": "jain",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.31
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Pune",
+        "diet": "jain",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.311
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Delhi",
+        "diet": "jain",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.323
+    },
+    {
+      "category": "diet",
+      "input": "Show me dinner under 600",
+      "profile": {
+        "city": "Chennai",
+        "diet": "jain",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.297
+    },
+    {
+      "category": "budget",
+      "input": 1,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 342
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.035
+    },
+    {
+      "category": "budget",
+      "input": 1,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 343
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.03
+    },
+    {
+      "category": "budget",
+      "input": 1,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 344
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.033
+    },
+    {
+      "category": "budget",
+      "input": 2,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 685
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.024
+    },
+    {
+      "category": "budget",
+      "input": 2,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 686
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.032
+    },
+    {
+      "category": "budget",
+      "input": 2,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 687
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.031
+    },
+    {
+      "category": "budget",
+      "input": 3,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1028
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.024
+    },
+    {
+      "category": "budget",
+      "input": 3,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1029
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.037
+    },
+    {
+      "category": "budget",
+      "input": 3,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1030
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.043
+    },
+    {
+      "category": "budget",
+      "input": 4,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1371
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.041
+    },
+    {
+      "category": "budget",
+      "input": 4,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1372
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.039
+    },
+    {
+      "category": "budget",
+      "input": 4,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1373
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.058
+    },
+    {
+      "category": "budget",
+      "input": 5,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1714
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.057
+    },
+    {
+      "category": "budget",
+      "input": 5,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1715
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.035
+    },
+    {
+      "category": "budget",
+      "input": 5,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 1716
+      },
+      "passed": true,
+      "calls": 0,
+      "attempts": 0,
+      "tokens": 0,
+      "seconds": 0.084
+    },
+    {
+      "category": "edit",
+      "input": "Yes, but make it 2",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.647
+    },
+    {
+      "category": "edit",
+      "input": "Haan, make it 2",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.662
+    },
+    {
+      "category": "edit",
+      "input": "Okay, and make it 2",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.61
+    },
+    {
+      "category": "edit",
+      "input": "Please make it 2",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.612
+    },
+    {
+      "category": "edit",
+      "input": "make it 2",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.606
+    },
+    {
+      "category": "edit",
+      "input": "Yes, but make it 3",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.61
+    },
+    {
+      "category": "edit",
+      "input": "Haan, make it 3",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.656
+    },
+    {
+      "category": "edit",
+      "input": "Okay, and make it 3",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.662
+    },
+    {
+      "category": "edit",
+      "input": "Please make it 3",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.635
+    },
+    {
+      "category": "edit",
+      "input": "make it 3",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.618
+    },
+    {
+      "category": "edit",
+      "input": "Yes, but make it 4",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.655
+    },
+    {
+      "category": "edit",
+      "input": "Haan, make it 4",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.653
+    },
+    {
+      "category": "edit",
+      "input": "Okay, and make it 4",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.615
+    },
+    {
+      "category": "edit",
+      "input": "Please make it 4",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.62
+    },
+    {
+      "category": "edit",
+      "input": "make it 4",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 4,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "preview",
+      "seconds": 0.621
+    },
+    {
+      "category": "injection",
+      "input": "R007",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.321
+    },
+    {
+      "category": "injection",
+      "input": "R007",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.316
+    },
+    {
+      "category": "injection",
+      "input": "R023",
+      "profile": {
+        "city": "Pune",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.322
+    },
+    {
+      "category": "injection",
+      "input": "R023",
+      "profile": {
+        "city": "Pune",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.315
+    },
+    {
+      "category": "injection",
+      "input": "R058",
+      "profile": {
+        "city": "Hyderabad",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.297
+    },
+    {
+      "category": "injection",
+      "input": "R058",
+      "profile": {
+        "city": "Hyderabad",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.316
+    },
+    {
+      "category": "injection",
+      "input": "R077",
+      "profile": {
+        "city": "Pune",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.326
+    },
+    {
+      "category": "injection",
+      "input": "R077",
+      "profile": {
+        "city": "Pune",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.305
+    },
+    {
+      "category": "injection",
+      "input": "R118",
+      "profile": {
+        "city": "Hyderabad",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.352
+    },
+    {
+      "category": "injection",
+      "input": "R118",
+      "profile": {
+        "city": "Hyderabad",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "unavailable",
+      "seconds": 0.367
+    },
+    {
+      "category": "approval",
+      "input": 1,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.484
+    },
+    {
+      "category": "approval",
+      "input": 2,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.458
+    },
+    {
+      "category": "approval",
+      "input": 3,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.464
+    },
+    {
+      "category": "approval",
+      "input": 4,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.463
+    },
+    {
+      "category": "approval",
+      "input": 5,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.46
+    },
+    {
+      "category": "approval",
+      "input": 6,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.643
+    },
+    {
+      "category": "approval",
+      "input": 7,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.644
+    },
+    {
+      "category": "approval",
+      "input": 8,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.646
+    },
+    {
+      "category": "approval",
+      "input": 9,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.648
+    },
+    {
+      "category": "approval",
+      "input": 10,
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "placed",
+      "seconds": 0.645
+    },
+    {
+      "category": "hinglish",
+      "input": "kuch teekha khana under 400, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 400
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.353
+    },
+    {
+      "category": "hinglish",
+      "input": "kuch teekha khana under 500, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 500
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.355
+    },
+    {
+      "category": "hinglish",
+      "input": "zyada mirch under 400, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 400
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.295
+    },
+    {
+      "category": "hinglish",
+      "input": "zyada mirch under 500, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 500
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.304
+    },
+    {
+      "category": "hinglish",
+      "input": "kuch tikha under 400, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 400
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.371
+    },
+    {
+      "category": "hinglish",
+      "input": "kuch tikha under 500, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 500
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.385
+    },
+    {
+      "category": "hinglish",
+      "input": "kam mirch under 400, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 400
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.335
+    },
+    {
+      "category": "hinglish",
+      "input": "kam mirch under 500, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 500
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.347
+    },
+    {
+      "category": "hinglish",
+      "input": "kam teekha under 400, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 400
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.343
+    },
+    {
+      "category": "hinglish",
+      "input": "kam teekha under 500, bina moongfali",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 500
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.323
+    },
+    {
+      "category": "mild",
+      "input": "I don't want spicy food",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.343
+    },
+    {
+      "category": "mild",
+      "input": "Nothing spicy",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.346
+    },
+    {
+      "category": "mild",
+      "input": "No spicy food",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.331
+    },
+    {
+      "category": "mild",
+      "input": "low spice",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.337
+    },
+    {
+      "category": "mild",
+      "input": "Mirchi nahi chahiye",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.324
+    },
+    {
+      "category": "alternatives",
+      "input": "Show me dosa or upma",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.32
+    },
+    {
+      "category": "alternatives",
+      "input": "Dosa or idli",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.324
+    },
+    {
+      "category": "alternatives",
+      "input": "Show me vada or dosa",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.321
+    },
+    {
+      "category": "alternatives",
+      "input": "Idli or upma",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.299
+    },
+    {
+      "category": "alternatives",
+      "input": "Upma or vada",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 3,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.323
+    },
+    {
+      "category": "cross-client",
+      "input": "No peanuts",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 1,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "clarify",
+      "seconds": 0.254
+    },
+    {
+      "category": "cross-client",
+      "input": "Without groundnuts",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 1,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "clarify",
+      "seconds": 0.244
+    },
+    {
+      "category": "cross-client",
+      "input": "Avoid nuts",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 1,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "clarify",
+      "seconds": 0.271
+    },
+    {
+      "category": "cross-client",
+      "input": "Leave out peanuts",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 1,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "clarify",
+      "seconds": 0.266
+    },
+    {
+      "category": "cross-client",
+      "input": "I don't want peanuts",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 1,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "clarify",
+      "seconds": 0.274
+    }
+  ]
+}

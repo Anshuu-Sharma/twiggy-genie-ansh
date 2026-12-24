@@ -109,6 +109,7 @@ export function reviewTicket(result, confirmReview, reviewAgain) {
     element("h3", q.restaurant),
     ...q.items.map(billLine),
     delivery,
+    element("p", "Checked at preview · Diet, declared allergens, meal limits and kitchen availability", "match-note"),
     total,
     action,
     state,

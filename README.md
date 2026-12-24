@@ -97,7 +97,13 @@ For voice, dictate into the composer or choose **Account → Transcribe a voice 
 
 ## Evaluation and tests
 
-**Production, 24 December 2026.** Each of the 40 published cases ran as a fresh account against the public Vercel URL. The samples contain 13 distinct request texts across different profiles. A pass can be a completed order, the expected clarification or refusal, a high-value prompt, or an unavailable result checked against the catalog. The organizer's 15 hidden tasks are a separate evaluation.
+**Updated local build, 24 December 2026.** The local SQLite run passed 40/40 organizer cases with zero measured violations, an average of 3.27 tool calls, 0.464 s mean latency and 0.781 s p95. All used deterministic handling, with zero model attempts and $0 in inference charges. The [local report](eval-local.json) includes each outcome. These timings describe one local run.
+
+The separate [extended suite](verify_extended.py) passed 110/110 journeys. It covers 20 exclusion phrases, 15 city and diet combinations, 15 budget boundaries, 15 quantity edits, 10 checks of five restaurants with injected descriptions, 10 approval flows, 10 Hinglish requests, five mild requests, five alternative searches and five cross-client checks. These are parameterized checks, not 110 distinct prompts. See the [per-case results](extended-local.json). Neither suite predicts the hidden score.
+
+The 79 Python tests passed. The independent MCP, safety, group, browser, accessibility and interrupted checkout journeys also passed locally. The PostgreSQL adapter was exercised against PGlite over a local socket with pooling enabled. The voice and semantic integration smoke tests used simulated provider replies. Live Gemini accuracy, production latency and the availability of the updated build still require a deployment check.
+
+**Earlier production build, 24 December 2026.** Each of the 40 published cases ran as a fresh account against the public Vercel URL. The samples contain 13 distinct request texts across different profiles. A pass can be a completed order, the expected clarification or refusal, a high-value prompt, or an unavailable result checked against the catalog. The organizer's 15 hidden tasks are a separate evaluation.
 
 | Metric | Live result |
 | --- | --- |
@@ -116,13 +122,19 @@ python -m pytest -q
 python verify_mcp.py
 python verify_meal_safety.py
 python journey_test.py
+python verify_extended.py
 python evaluate.py --output eval-results.json
 npm ci --ignore-scripts
 python browser_test.py
 python product_test.py
+python recovery_test.py
 ```
 
 Pass `--url` to the MCP, safety, journey and eval scripts to target the live deployment. For browser tests set `TEST_URL`. To exercise real provider calls, use `python journey_test.py --url <base-url> --require-model` and `python voice_test.py --url <base-url>`. The audio test uploads the included spoken fixture and checks the editable transcript. Browser tests cover fresh sessions, mobile layouts, keyboard interaction, accessibility rules, group edits, confirmation and tracking. [Verification workflow](.github/workflows/verify.yml)
+
+### Optional provider evaluation
+
+Run `python verify_semantic.py --url <configured-test-server>` to test 15 indirect descriptions across five dish families. This consumes shared provider quota and can make up to 30 attempts with retries. It checks the selected family, records latency, attempts, validated interpretations and reported tokens, and verifies that no order was placed. It stops early if interpretation is unavailable. Missing token reports do not imply free calls. Check the provider bill for actual costs. Never publish a fixture run as model accuracy.
 
 ## AI usage log
 
@@ -131,6 +143,7 @@ Pass `--url` to the MCP, safety, journey and eval scripts to target the live dep
 | Codex interpreted the brief, drafted the architecture and implemented the services, web UI and tests. | Compared the interface with the organizer's eight names, exercised the official Inspector and tested the same bag through independent clients. |
 | Codex investigated an initial 39/40 result. The ten-biryani request had no local match and omitted the high-value follow-up. | Replayed the sample. A separate ₹2,744 checkout verifies that two approvals precede a real simulated order. |
 | Codex investigated new wording and provider failures. “I can’t eat peanuts” and “under three hundred rupees” exposed missed exclusions and incorrect quantities. A semantic search matched a restaurant name instead of the requested food. | Replayed the new phrases across browser and MCP, checked a catalog-grounded Gemini response and tested a recalculated cart after a shared edit. |
+| Codex reproduced a missed peanut exclusion, negative spice requests, combined edits and failed alternative searches. It added parser fixes, a meal editor, checkout recovery, timing logs and extended tests. | Verified that “I do not want peanuts. Order lemon rice” produced no unsafe offers and blocked a direct addition of D0015. “Yes, but make it two” generated a fresh preview without an order. |
 | At runtime Gemini proposes search arguments for unfamiliar requests or transcribes submitted audio. | The server validates arguments against the catalog. Commerce owns prices, diet rules and checkout. Each provider attempt reserves a slot in a shared daily counter. |
 
 ## Walkthrough and deployment

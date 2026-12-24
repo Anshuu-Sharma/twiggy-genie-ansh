@@ -71,6 +71,7 @@ function conversation(open) {
 }
 async function api(path, data, method) {
   const res = await fetch(path, {
+    signal: AbortSignal.timeout(30000),
     method: method || (data === undefined ? "GET" : "POST"),
     headers: {
       "Content-Type": "application/json",
@@ -91,7 +92,52 @@ async function api(path, data, method) {
   return value;
 }
 $("close").onclick = () => $("modal").close();
+function chips(labels) {
+  const row = element("div", "", "constraint-chips");
+  for (const label of labels) row.append(element("span", label));
+  return row;
+}
+let currentRules = {};
+function editMeal() {
+  const form = element("form");
+  const [priceLabel, price] = input("Meal budget in ₹", "number", currentRules.max_price ?? "");
+  const [etaLabel, eta] = input("Delivery within minutes", "number", currentRules.max_eta ?? "");
+  for (const field of [price, eta]) {
+    field.min = "1";
+    field.step = "1";
+  }
+  const [spiceLabel, spice] = input("Spice preference", "text", "Keep current", ["Keep current", "Mild", "Spicy"]);
+  const [dishLabel, dish] = input("Dish or cuisine (optional)", "text");
+  dish.maxLength = 90;
+  form.append(element("p", "Blank fields keep current limits. Saved diet, budget and ingredient exclusions still apply.", "secondary"),
+    dishLabel, priceLabel, etaLabel, spiceLabel, element("button", "Update suggestions", "primary full"));
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    if (busy) return notice("Wait for the current request to finish.");
+    const request = ["Show me", spice.selectedIndex ? spice.value.toLowerCase() : "",
+      dish.value.trim() || "dinner", price.value && "up to ₹" + price.value,
+      eta.value && "within " + eta.value + " minutes"].filter(Boolean).join(" ");
+    $("modal").close();
+    send(request);
+  };
+  dialog("Edit meal request", form);
+}
+function matchNotes(r) {
+  const f = r.preferences || {}, rules = r.meal_rules || {};
+  const labels = [];
+  const diet = rules.diet || r.profile?.diet;
+  if (diet && diet !== "nonveg") labels.push(diets[diet] || diet);
+  const avoid = [...new Set([...(r.profile?.allergens || []), ...(rules.allergens || [])])];
+  if (avoid.length) labels.push("Avoid " + avoid.join(", ").replaceAll("_", " "));
+  const limit = Math.min(rules.max_price ?? Infinity, r.profile?.budget ?? Infinity);
+  if (Number.isFinite(limit)) labels.push("Up to " + rupees(limit));
+  if (rules.max_eta) labels.push("Within " + rules.max_eta + " min");
+  if (f.max_spice <= 3) labels.push("Spice ≤ " + f.max_spice + "/5");
+  else if (f.min_spice >= 4) labels.push("Spice ≥ " + f.min_spice + "/5");
+  return { labels, limit, avoid };
+}
 function displayMealRules(rules = {}) {
+  currentRules = rules;
   const host = $("meal-rules");
   const labels = [];
   if (rules.diet) labels.push(diets[rules.diet] || rules.diet);
@@ -109,7 +155,8 @@ function displayMealRules(rules = {}) {
   host.className = "bag-content";
   host.append(
     element("strong", "For this meal"),
-    element("p", labels.join(" · "), "secondary"),
+    chips(labels),
+    button("Edit meal request", editMeal),
     button("Clear bag and meal preferences", () => {
       if (
         confirm(
@@ -258,11 +305,28 @@ function finalize(n, r) {
   n.reply.textContent = r.text;
   n.summary.textContent = r.calls + " tool call" + (r.calls === 1 ? "" : "s");
   n.tools.hidden = !r.calls;
+  const { labels, limit, avoid } = matchNotes(r);
+  if (labels.length && (r.offers?.length || r.preview)) {
+    const row = chips(labels);
+    row.append(button("Edit request", editMeal, "edit-request"));
+    n.wrap.append(row);
+  }
   if (r.offers?.length) {
     const list = element("div", "", "offers");
-    r.offers.forEach((i) =>
-      list.append(dishCard(i, (x) => send("Add " + x.name, "add", x.id))),
-    );
+    for (const i of r.offers) {
+      const card = dishCard(i, (x) => send("Add " + x.name, "add", x.id));
+      const notes = [];
+      const left = limit - i.price * i.quantity;
+      if (Number.isFinite(left) && left >= 0 && !r.cart?.items.length)
+        notes.push(left ? rupees(left) + " below your limit" : "Fits your exact budget");
+      if (avoid.length && avoid.every(a => !i.allergens.includes(a)))
+        notes.push("No excluded allergens listed");
+      if (r.meal_rules?.max_eta >= i.eta)
+        notes.push("Within your delivery window");
+      if (notes.length)
+        card.querySelector(".dish-bottom").before(element("p", notes.join(" · "), "match-note"));
+      list.append(card);
+    }
     n.wrap.append(list);
   }
   receipt(r, n.wrap);
@@ -270,6 +334,7 @@ function finalize(n, r) {
 }
 async function stream(path, opts, consume, delimiter = "\n") {
   const res = await fetch(path, {
+    signal: AbortSignal.timeout(path === "/api/chat" ? 55000 : 120000),
     ...opts,
     headers: {
       Authorization: "Bearer " + token,
@@ -304,6 +369,10 @@ async function send(
   $("composer").querySelector(".send").disabled = true;
   $("message").value = "";
   const n = messageNode(message || action);
+  const slow = setTimeout(() => {
+    n.summary.textContent = "Still waiting for the kitchen…";
+    notice("Still connected to this request. Please wait before trying again.");
+  }, 5000);
   const trace = [];
   let completed = false;
   $("thread").setAttribute("aria-busy", "true");
@@ -344,7 +413,9 @@ async function send(
             .filter(Boolean)
             .join(" · ");
           trace.push(info);
-          n.lines.append(element("div", info));
+          const line = element("div", info);
+          line.prepend(icon(data.error ? "alert-circle" : "check"));
+          n.lines.append(line);
         }
         if (event === "delta") n.reply.textContent += data;
         if (event === "failure") throw Error(data);
@@ -382,11 +453,19 @@ async function send(
     );
     n.wrap.scrollIntoView({ block: "nearest" });
   } catch (e) {
-    n.reply.textContent = e.message;
+    const approval = confirmation_id || /^(yes|yes please|yes confirm|confirm|haan|ha|haan ji)[.!? ]*$/i.test(message.trim());
+    n.summary.textContent = "Request interrupted";
+    n.reply.textContent = approval
+      ? "Confirmation interrupted. Check Orders before trying again. No automatic retry was sent."
+      : "Could not finish the request. Check your bag before trying again.";
+    if (approval) n.wrap.append(button("Check orders", () => $("orders").click(), "outline"));
     try {
-      displayCart(await api("/api/cart"));
-    } catch {}
+      await refresh();
+    } catch {
+      notice("Unable to refresh. Reconnect and check your orders.");
+    }
   } finally {
+    clearTimeout(slow);
     busy = false;
     $("thread").removeAttribute("aria-busy");
     $("composer").querySelector(".send").disabled = false;
@@ -814,11 +893,14 @@ async function boot() {
   $("prefs").onclick = $("address").onclick = settings;
   $("account").onclick = account;
   $("orders").onclick = () => orderList().catch((e) => notice(e.message));
+  let syncing = false;
   const sync = async () => {
-    if (!busy && !document.hidden) {
+    if (!busy && !syncing && !document.hidden) {
+      syncing = true;
+      const currentToken = token;
       try {
         const current = await api("/api/me");
-        if (busy) return;
+        if (busy || currentToken !== token) return;
         profile = current.profile;
         displayProfile();
         activeQuote = current.pending?.confirmation_id || null;
@@ -826,7 +908,7 @@ async function boot() {
         displayMealRules(current.meal_rules);
         rememberOrders(current.orders);
         if (current.orders.some((o) => isActive(o.status))) watchOrders();
-      } catch {}
+      } catch {} finally { syncing = false; }
     }
   };
   window.addEventListener("focus", sync);

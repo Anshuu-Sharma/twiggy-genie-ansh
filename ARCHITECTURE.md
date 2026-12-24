@@ -63,3 +63,15 @@ The authenticated voice endpoint accepts a short audio file only after the user 
 - Browser templates assemble prices, receipts and order IDs from structured tool outputs. The text renderer uses textContent for user and menu strings. The only fixed markup snippets are application-owned.
 - Prefer a small JSON cart in the user row for atomic single-restaurant writes. A larger service would use cart-line tables and inventory reservations. Catalog updates currently require a redeploy. Venue travel times, billing fees, stock and courier assignment are simulated or absent from the dataset.
 - The public evaluation route deliberately creates fresh test profiles. Before using this for real commerce, add stronger abuse controls, payment authorization, retention policies and restaurant-backed availability.
+
+## Constraint handling and recovery
+
+Genie normalizes negative spice preferences before the ingredient parser runs. “No spicy food” selects levels 1–3. “No peanuts” becomes an exclusion stored against the user’s current meal. Explicit personal allergies also update the profile. The meal editor sends a new request through the same parser. It cannot remove saved allergies. Clearing the bag clears meal restrictions but keeps the profile.
+
+For up to three alternative dish searches, the controller passes the same limits to each MCP call and interleaves eligible results. The user selects a dish. A qualified approval such as “yes, but make it two” triggers a cart edit and new quote. The earlier quote cannot authorize the revised amount.
+
+The browser shows a delayed response notice after five seconds. Ordinary API requests time out at 30 seconds and chat at 55 seconds. On interrupted approval the client refreshes state and directs the user to Orders. It never automatically resends an approval. The recovery test interrupts an actual browser request and verifies that only one attempt was made.
+
+## Database timing and rollout
+
+The profile endpoint reads the profile, bag, active quote and order history using one database transaction after authentication. PostgreSQL transactions over 500 ms log acquisition, SQL execution and total time without logging parameters. The default uses direct connections. Set `TWIGGY_POOL=1` to try a pool of up to four connections per worker with idle recycling. Size the total across workers against the database connection limit. Check both cold and warm requests before enabling pooling in production. A local PGlite run exercises the SQL path but does not measure Neon latency.

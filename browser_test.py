@@ -22,7 +22,7 @@ def main():
                 speak(utterance){ window.__spoken.push(utterance.text); }
             }});""")
             errors = []
-            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("pageerror", lambda e, errors=errors: errors.append(str(e)))
             page.goto(URL, wait_until="domcontentloaded", timeout=60000)
             expect(page.locator("#address")).to_contain_text("Bengaluru", timeout=45000)
             assert page.evaluate(
@@ -46,6 +46,8 @@ def main():
             expect(meal).to_contain_text("peanut")
             expect(meal).to_contain_text("299")
             expect(meal).to_contain_text("30 min")
+            expect(page.locator(".msg .constraint-chips").last).to_contain_text("Spice")
+            expect(page.locator(".review-ticket .match-note")).to_contain_text("Checked at preview")
             assert page.evaluate("window.__spoken.length > 0")
             page.screenshot(path=f"artifacts/checkout-{width}.png")
             expect(page.locator(".msg summary").last).to_contain_text("tool call")
