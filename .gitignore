@@ -1,6 +1,7 @@
 .venv/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 *.sqlite*
 *.zip
 .env*
@@ -11,7 +12,5 @@ artifacts/
 *.pyc
 playwright-report/
 *.tmp
-
-.vercel
-.env*
-!.env.example
+eval-results.json
+.vercel/

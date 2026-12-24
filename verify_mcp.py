@@ -30,7 +30,22 @@ async def verify(url):
             ClientSession(read, write) as session,
         ):
             await session.initialize()
-            assert len((await session.list_tools()).tools) == 8
+            tools = (await session.list_tools()).tools
+            assert sorted(tool.name for tool in tools) == [
+                "add_to_cart",
+                "cancel_order",
+                "get_menu",
+                "place_order",
+                "preview_order",
+                "search_restaurants",
+                "track_order",
+                "view_cart",
+            ]
+            for tool in tools:
+                assert tool.inputSchema.get("type") == "object", tool.name
+                assert (
+                    tool.outputSchema and tool.outputSchema.get("type") == "object"
+                ), tool.name
 
             async def call(name, **args):
                 result = await session.call_tool(name, args)

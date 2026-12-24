@@ -2,15 +2,12 @@
   "name": "twiggy-genie",
   "private": true,
   "scripts": {
-    "dev": "python -m uvicorn server:app --port 8000",
+    "dev": "python -m uvicorn server:app --port 8765",
     "test": "python -m pytest -q",
     "test:e2e": "python browser_test.py",
     "eval": "python evaluate.py"
   },
   "devDependencies": {
-    "@fontsource-variable/dm-sans": "^5.2.0",
-    "axe-core": "^4.14.1",
-    "lucide": "^0.468.0",
-    "prettier": "^3.5.0"
+    "axe-core": "^4.14.1"
   }
 }

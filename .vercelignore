@@ -1,6 +1,11 @@
 .venv
 node_modules
 .git
+.github
+.pytest_cache
+.ruff_cache
+__pycache__
+*.pyc
 .env*
 *.sqlite*
 *.tmp
@@ -9,4 +14,11 @@ artifacts
 tests
 *.log
 data/**/*.csv
-IMPLEMENTATION.md
+README.md
+ARCHITECTURE.md
+eval-live.json
+eval-results.json
+evaluate.py
+*_test.py
+verify_*.py
+seed_demo.py

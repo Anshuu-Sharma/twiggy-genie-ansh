@@ -27,13 +27,17 @@ flowchart LR
 5. Cart changes are transactional. Writes lock the user's row in PostgreSQL. SQLite uses BEGIN IMMEDIATE. Optional expected versions reject stale edits. A failed mutation rolls back. Replacing a dish removes and adds inside the same transaction.
 6. A preview creates a random owner-bound ID that expires in five minutes. Its cart version covers the address, profile and cart edits. The browser associates each confirmation button with its specific review. Genie calls place_order after yes. Above ₹2,000 the server records a first approval on that quote, asks for another and creates the order only when a subsequent call carries the extra confirmation. Remote clients present both human approval prompts.
 7. Commerce checks the owner, time, version, bill and high-value flag again. Order creation, immutable bill snapshot, group-link expiry and cart clearing commit together. A unique quote reference and cart version prevent duplicate orders on concurrent placement. A replay after success reports a stale confirmation. The client can read order history to reconcile.
-8. The simulator calculates status from persisted order creation time, 20 seconds per stage. Cancellation before preparation is terminal. The order stream reports changes to the chat; refreshing recovers status from the database. This works across cold starts without a continuously running scheduler.
+8. The simulator calculates status from persisted order creation time, 20 seconds per stage. Cancellation before preparation is terminal. The order stream pushes changes to the chat. Refreshing recovers status from the database, including after a cold start.
 
-## Data model
+## Clients and conversation state
+
+The turn controller handles confirmation, cancellation and cart edits against the current user's state before interpreting a new dish search. “Make it two” can change the quantity of a selected dish. An empty bag leaves no dish to change, so the agent asks which one the user wants. For a cheaper replacement, it credits the original line when calculating the remaining budget and keeps that line until the user picks a replacement.
 
 The two discovery views share the same query filters in `web/catalog.js`. Restaurant and menu HTTP routes validate the same parameters and use `commerce.search`. Choosing a dish sends a structured one-portion action to Genie and uses the same MCP cart and preview tools as a typed request. The receipt displays the returned total and delivery address. The browser checks quote age and cart version and refreshes on tab focus. The commerce service validates the quote again when placing the order.
 
 The timeline in `web/orders.js` uses the order status received from the server. The Orders panel and chat update from the same SSE events. A named-kitchen recall looks up the signed-in user's uncancelled order history for their current city. A question about that history reads it. When a previous order had multiple items, Genie asks which dish to repeat.
+
+## Data model
 
 | Entity | Fields and relationships |
 | --- | --- |
