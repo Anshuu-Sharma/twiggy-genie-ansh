@@ -702,10 +702,13 @@ class Turn:
             or (not cuisine and semantic.needs_interpretation(clean))
         ):
             proposal = await semantic.interpret(t, self.usage)
-            self.model = bool(proposal)
             if not proposal.get("query") and not proposal.get("cuisine"):
                 proposal = {}
             requested = proposal.get("query") or semantic.family_hint(clean)
+            # A local dish hint can override a broad cuisine suggestion.
+            self.model = bool(
+                proposal.get("query") or (not requested and proposal.get("cuisine"))
+            )
             for key in ("max_price", "max_eta"):
                 if key in proposal and proposal[key] is not None:
                     fields[key] = min(proposal[key], fields.get(key, proposal[key]))

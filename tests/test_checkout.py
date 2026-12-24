@@ -578,3 +578,18 @@ def test_unverified_food_never_auto_orders(signed_http, query, expected):
             assert r["kind"] == "unavailable" or (
                 r["offers"] and all(expected in d["name"].lower() for d in r["offers"])
             )
+
+
+def test_local_dish_hint_does_not_count_as_model_match(signed_http, monkeypatch):
+    import semantic
+
+    async def proposal(t, usage):
+        usage["attempts"] += 1
+        return {"cuisine": "South Indian"}
+
+    monkeypatch.setattr(semantic, "interpret", proposal)
+    with signed_http(account()[1]) as client:
+        result = chat_result(client, message="Find me savory Indian crepes")
+        assert result["usage"]["attempts"] == 1
+        assert result["offers"] and not result["model"]
+        assert not result["cart"]["items"]

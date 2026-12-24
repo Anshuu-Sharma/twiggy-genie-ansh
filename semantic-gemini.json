@@ -1,0 +1,294 @@
+{
+  "summary": {
+    "mode": "provider",
+    "tested": 15,
+    "passed": 15,
+    "attempts": 15,
+    "reported_tokens": 6306,
+    "cost_usd": null
+  },
+  "results": [
+    {
+      "prompt": "Could you find me savory Indian crepes, please",
+      "target": "dosa",
+      "city": "Bengaluru",
+      "seconds": 1.855,
+      "usage": {
+        "attempts": 1,
+        "tokens": 421,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Fermented lentil cr\u00eapes please",
+      "target": "dosa",
+      "city": "Bengaluru",
+      "seconds": 1.625,
+      "usage": {
+        "attempts": 1,
+        "tokens": 418,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "I fancy thin crisp pancakes made with fermented batter",
+      "target": "dosa",
+      "city": "Bengaluru",
+      "seconds": 1.831,
+      "usage": {
+        "attempts": 1,
+        "tokens": 420,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Steamed fermented lentil cakes please",
+      "target": "idli",
+      "city": "Bengaluru",
+      "seconds": 2.757,
+      "usage": {
+        "attempts": 1,
+        "tokens": 417,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Where can I get steamed savoury cakes from the south?",
+      "target": "idli",
+      "city": "Bengaluru",
+      "seconds": 2.438,
+      "usage": {
+        "attempts": 1,
+        "tokens": 428,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "I'd like fluffy steamed fermented batter cakes",
+      "target": "idli",
+      "city": "Bengaluru",
+      "seconds": 2.36,
+      "usage": {
+        "attempts": 1,
+        "tokens": 420,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Find me a savoury semolina porridge",
+      "target": "upma",
+      "city": "Bengaluru",
+      "seconds": 1.57,
+      "usage": {
+        "attempts": 1,
+        "tokens": 419,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Anything made with roasted semolina and vegetables?",
+      "target": "upma",
+      "city": "Bengaluru",
+      "seconds": 1.643,
+      "usage": {
+        "attempts": 1,
+        "tokens": 420,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Can you suggest savoury semolina cooked with mustard seeds?",
+      "target": "upma",
+      "city": "Bengaluru",
+      "seconds": 1.259,
+      "usage": {
+        "attempts": 1,
+        "tokens": 422,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Lentil doughnuts please",
+      "target": "vada",
+      "city": "Bengaluru",
+      "seconds": 1.267,
+      "usage": {
+        "attempts": 1,
+        "tokens": 416,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Can I get crunchy savoury lentil rings?",
+      "target": "vada",
+      "city": "Bengaluru",
+      "seconds": 1.122,
+      "usage": {
+        "attempts": 1,
+        "tokens": 420,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "I'd like crisp doughnuts made of black gram",
+      "target": "vada",
+      "city": "Bengaluru",
+      "seconds": 2.043,
+      "usage": {
+        "attempts": 1,
+        "tokens": 422,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Can you suggest an aromatic layered basmati preparation?",
+      "target": "biryani",
+      "city": "Hyderabad",
+      "seconds": 1.392,
+      "usage": {
+        "attempts": 1,
+        "tokens": 420,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Find me the classic layered basmati preparation with saffron",
+      "target": "biryani",
+      "city": "Hyderabad",
+      "seconds": 1.475,
+      "usage": {
+        "attempts": 1,
+        "tokens": 421,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "A fragrant basmati feast cooked in a sealed pot please",
+      "target": "biryani",
+      "city": "Hyderabad",
+      "seconds": 1.349,
+      "usage": {
+        "attempts": 1,
+        "tokens": 422,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    }
+  ],
+  "extra_results": [
+    {
+      "prompt": "I'd like a potato stuffed Punjabi griddle bread please",
+      "target": "paratha",
+      "city": "Delhi",
+      "seconds": 1.487,
+      "usage": {
+        "attempts": 1,
+        "tokens": 425,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Find me milk solids soaked in rose sugar syrup",
+      "target": "gulab jamun",
+      "city": "Bengaluru",
+      "seconds": 1.102,
+      "usage": {
+        "attempts": 1,
+        "tokens": 422,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Can I have spiced chickpeas with puffed bread",
+      "target": "chole bhature",
+      "city": "Delhi",
+      "seconds": 1.322,
+      "usage": {
+        "attempts": 1,
+        "tokens": 422,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "I want mashed spiced vegetables with toasted buns",
+      "target": "pav bhaji",
+      "city": "Pune",
+      "seconds": 1.605,
+      "usage": {
+        "attempts": 1,
+        "tokens": 420,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    },
+    {
+      "prompt": "Find me a tangy mix of puffed grains and chutneys",
+      "target": "bhel puri",
+      "city": "Pune",
+      "seconds": 2.052,
+      "usage": {
+        "attempts": 1,
+        "tokens": 423,
+        "metered": 1
+      },
+      "interpreted": true,
+      "outcome": "offers",
+      "passed": true
+    }
+  ]
+}

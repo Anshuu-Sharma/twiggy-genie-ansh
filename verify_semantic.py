@@ -29,6 +29,15 @@ CASES = [
 ]
 
 
+PROVIDER_ONLY = [
+    ("I'd like a potato stuffed Punjabi griddle bread please", "paratha"),
+    ("Find me milk solids soaked in rose sugar syrup", "gulab jamun"),
+    ("Can I have spiced chickpeas with puffed bread", "chole bhature"),
+    ("I want mashed spiced vegetables with toasted buns", "pav bhaji"),
+    ("Find me a tangy mix of puffed grains and chutneys", "bhel puri"),
+]
+
+
 def run(base, prompt, term, offline=False):
     city = next(
         PLACES[d["restaurant_id"]]["city"]
@@ -49,7 +58,7 @@ def run(base, prompt, term, offline=False):
             for e in map(json.loads, stream.text.splitlines())
             if e["event"] == "done"
         )
-        picks = r.get("offers", []) + r["cart"]["items"]
+        picks = r.get("offers", [])
         matched = bool(picks) and all(
             term in DISHES[i["id"]]["name"].lower() for i in picks
         )
@@ -63,6 +72,9 @@ def run(base, prompt, term, offline=False):
             outcome=r["kind"],
             passed=bool(
                 (r["model"] if not offline else not r["usage"]["attempts"])
+                and r["kind"] == "offers"
+                and not r["cart"]["items"]
+                and (offline or r["usage"]["attempts"] > 0)
                 and matched
                 and not client.get("/api/orders").raise_for_status().json()
             ),
@@ -78,9 +90,17 @@ if __name__ == "__main__":
         action="store_true",
         help="Require deterministic fallback with no provider calls",
     )
+    parser.add_argument(
+        "--extra",
+        action="store_true",
+        help="Include five additional provider-only descriptions",
+    )
     args = parser.parse_args()
+    if args.extra and args.offline:
+        parser.error("--extra needs a live provider")
+    cases = CASES + PROVIDER_ONLY if args.extra else CASES
     rows = []
-    for prompt, term in CASES:
+    for prompt, term in cases:
         rows.append(run(args.url, prompt, term, args.offline))
         if (
             not args.offline
@@ -101,4 +121,4 @@ if __name__ == "__main__":
     Path(args.output).write_text(
         json.dumps(dict(summary=stats, results=rows), indent=2)
     )
-    raise SystemExit(stats["passed"] != len(CASES))
+    raise SystemExit(stats["passed"] != len(cases))
