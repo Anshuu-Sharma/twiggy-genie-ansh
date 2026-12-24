@@ -4,6 +4,7 @@ import httpx
 import pytest
 
 import genie
+import semantic
 from genie import constraints, normalize_request
 from ordering_language import (
     exclusions,
@@ -119,7 +120,9 @@ def test_semantic_search_retries_only_with_quota(monkeypatch, available, expecte
     attempts = []
     monkeypatch.setenv("GEMINI_API_KEY", "local-test-placeholder")
     monkeypatch.setenv("GENIE_MODEL", "test-model")
-    monkeypatch.setattr(genie, "reserve_model_call", lambda: len(attempts) < available)
+    monkeypatch.setattr(
+        semantic, "reserve_model_call", lambda: len(attempts) < available
+    )
 
     async def post(self, url, **kwargs):
         attempts.append(1)
@@ -153,7 +156,7 @@ def test_semantic_search_retries_only_with_quota(monkeypatch, available, expecte
 
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
     usage = dict(attempts=0, tokens=0, metered=0)
-    assert asyncio.run(genie.interpret("a savory crepe", usage)) == expected
+    assert asyncio.run(semantic.interpret("a savory crepe", usage)) == expected
     assert usage == dict(
         attempts=available, tokens=142 if expected else 0, metered=int(bool(expected))
     )
@@ -164,7 +167,7 @@ def test_semantic_benchmark_prompts_reach_interpreter():
     from verify_semantic import CASES, DISHES, PLACES
 
     for prompt, family in CASES:
-        assert family in genie.MODEL_DISHES
+        assert family in semantic.MODEL_DISHES
         assert not genie.keywords(normalize_request(prompt)), prompt
         assert any(
             family in d["name"].lower() and PLACES[d["restaurant_id"]]["is_open"]

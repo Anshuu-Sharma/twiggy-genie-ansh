@@ -2,13 +2,11 @@
 
 import asyncio
 import json
-import os
 import re
 import time
 from datetime import datetime, timedelta, timezone
 
-import httpx
-from pydantic import BaseModel, Field
+import semantic
 
 import commerce as c
 from ordering_language import (
@@ -21,12 +19,10 @@ from ordering_language import (
 )
 from protocol import invoke
 from store import (
-    Diet,
     Problem,
     connect,
     declare_meal_rules,
     meal_rules,
-    reserve_model_call,
     user,
 )
 
@@ -44,136 +40,6 @@ def moment():
         if 19 <= hour < 23
         else "Late-night bites"
     )
-
-
-class Intent(BaseModel):
-    query: str = Field("", max_length=70)
-    diet: Diet | None = None
-    allergens: list[str] = Field(default_factory=list)
-    max_price: int | None = Field(None, ge=0)
-    max_eta: int | None = Field(None, ge=1)
-    quantity: int = Field(1, ge=1, le=99)
-    min_spice: int = Field(1, ge=1, le=5)
-    max_spice: int = Field(5, ge=1, le=5)
-    cuisine: str | None = None
-
-
-DISH_NAMES = sorted(
-    {dish["name"].partition(" (")[0].casefold() for dish in c.dishes.values()}
-)
-DISH_WORDS = {word for name in DISH_NAMES for word in name.split()}
-# These search categories may cover more than one item, such as both dosa recipes.
-DISH_FAMILIES = {
-    "biryani",
-    "dosa",
-    "idli",
-    "upma",
-    "vada",
-    "chaat",
-    "paratha",
-    "puri",
-    "paneer",
-    "salad",
-    "khichdi",
-    "roll",
-    "noodles",
-    "rice",
-    "bowl",
-    "brownie",
-    "soup",
-}
-MODEL_DISHES = sorted(set(DISH_NAMES) | (DISH_FAMILIES & DISH_WORDS))
-MODEL_CUISINES = sorted({place["cuisine"] for place in c.restaurants.values()})
-
-
-async def interpret(text, usage=None):
-    """Offer only known dish terms and cuisine labels for a read-only search."""
-    token = os.getenv("GEMINI_API_KEY", "").strip()
-    if not token or os.getenv("GENIE_MODEL", "off").strip() == "off":
-        return {}
-    model = os.environ["GENIE_MODEL"].strip()
-    body = {
-        "contents": [
-            {
-                "parts": [
-                    {
-                        "text": "Translate this request into an Indian menu search. For a described dish, choose the matching dish name or family as query. Use cuisine alone only for a regional cuisine request. Leave query empty if unclear. Use only explicit limits and quantities. Menu terms: "
-                        + ", ".join(MODEL_DISHES)
-                        + ". Cuisines: "
-                        + ", ".join(MODEL_CUISINES)
-                        + "."
-                    },
-                    {"text": "Customer request: " + text},
-                ]
-            }
-        ],
-        "tools": [
-            {
-                "functionDeclarations": [
-                    {
-                        "name": "search_restaurants",
-                        "description": "Search dishes, rupee price and ETA minutes",
-                        "parameters": {
-                            "type": "OBJECT",
-                            "properties": {
-                                "query": {"type": "STRING"},
-                                "max_price": {"type": "INTEGER"},
-                                "max_eta": {"type": "INTEGER"},
-                                "quantity": {"type": "INTEGER"},
-                                "cuisine": {"type": "STRING"},
-                            },
-                        },
-                    }
-                ]
-            }
-        ],
-        "toolConfig": {"functionCallingConfig": {"mode": "ANY"}},
-        "generationConfig": {"maxOutputTokens": 512, "temperature": 0},
-    }
-    async with httpx.AsyncClient(timeout=httpx.Timeout(16, connect=5)) as client:
-        for _ in range(2):
-            if not reserve_model_call():
-                return {}
-            if usage is not None:
-                usage["attempts"] += 1
-            try:
-                response = await client.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-                    headers={"x-goog-api-key": token},
-                    json=body,
-                )
-                response.raise_for_status()
-                if usage is not None:
-                    tokens = (
-                        response.json().get("usageMetadata", {}).get("totalTokenCount")
-                    )
-                    if isinstance(tokens, int):
-                        usage["tokens"] += tokens
-                        usage["metered"] += 1
-                parts = response.json()["candidates"][0]["content"]["parts"]
-                call = next(
-                    (p["functionCall"] for p in parts if "functionCall" in p), {}
-                )
-                if call.get("name") != "search_restaurants":
-                    return {}
-                proposal = Intent(**call["args"]).model_dump(exclude_defaults=True)
-                query = proposal.get("query", "").casefold()
-                if query and query not in MODEL_DISHES:
-                    return {}
-                if query:
-                    proposal["query"] = query
-                    proposal.pop("cuisine", None)
-                elif proposal.get("cuisine") not in MODEL_CUISINES:
-                    return {}
-                return proposal
-            except httpx.HTTPStatusError as error:
-                if error.response.status_code < 500:
-                    return {}
-            except httpx.RequestError:
-                continue
-            except (KeyError, IndexError, ValueError, TypeError):
-                return {}
-    return {}
 
 
 def normalize_request(text):
@@ -237,7 +103,7 @@ def keywords(t):
     _, _, t = exclusions(t)
     t = re.sub(r"non[- ]?veg", "", t)
     t = re.sub(r"\bbiryanis\b", "biryani", t)
-    names = DISH_WORDS
+    names = semantic.DISH_WORDS
     t = re.sub(r"[^\w-]+", " ", t)
     return " ".join(
         dict.fromkeys(
@@ -604,6 +470,38 @@ class Turn:
                 )
             recent = history[0]
             lines = recent.cart.items
+            if re.search(
+                r"\b(?:alternative|different|instead|other than|not my usual)\b", t
+            ):
+                excluded = {i.name.split(" (")[0].casefold() for i in lines}
+                available = remaining_budget(items, fields, self.profile)
+                filters = dict(fields, query="", quantity=1, limit=500)
+                if available is not None:
+                    filters["max_price"] = max(0, available)
+                found, places = await self.match_dishes(filters, [], None, items, None)
+                offers = []
+                for dish in found:
+                    name = dish["name"].split(" (")[0].casefold()
+                    if name in excluded:
+                        continue
+                    excluded.add(name)
+                    offers.append(
+                        dish | {"restaurant": places[dish["restaurant_id"]]["name"]}
+                    )
+                    if len(offers) == 3:
+                        break
+                s["offers"] = offers
+                s.pop("swap", None)
+                if not offers:
+                    return dict(
+                        kind="unavailable",
+                        text="No alternatives fit your current meal limits.",
+                    )
+                return dict(
+                    kind="offers",
+                    offers=offers,
+                    text="Here are different dishes from your last order. Choose one to review it.",
+                )
             if re.match(r"^(?:what|which|where|remind|tell me)", t):
                 return dict(
                     kind="details",
@@ -731,6 +629,8 @@ class Turn:
                     )
             t = swap_match[2]
         requested = keywords(t)
+        if requested == "bowl" and re.search(r"\bbowls? of\b", t):
+            requested = ""
         parts = re.split(r"\s+or\s+", exclusions(t)[2])
         alternatives = list(dict.fromkeys(keywords(part) for part in parts))
         if "" in alternatives or len(alternatives) < 2:
@@ -790,34 +690,54 @@ class Turn:
         named = re.search(r"from (.+? \d+)\b", t)
         if named:
             requested = named[1]
+        inferred = False
+        question = semantic.clarification(t)
+        if question:
+            return dict(kind="clarify", text=question)
+        clean = exclusions(t)[2]
         if not (
+            requested or named or swap or alternatives or cheaper_unit_price is not None
+        ) and (
+            semantic.family_hint(clean)
+            or (not cuisine and semantic.needs_interpretation(clean))
+        ):
+            proposal = await semantic.interpret(t, self.usage)
+            self.model = bool(proposal)
+            if not proposal.get("query") and not proposal.get("cuisine"):
+                proposal = {}
+            requested = proposal.get("query") or semantic.family_hint(clean)
+            for key in ("max_price", "max_eta"):
+                if key in proposal and proposal[key] is not None:
+                    fields[key] = min(proposal[key], fields.get(key, proposal[key]))
+            limits = {
+                k: fields[k]
+                for k in ("max_price", "max_eta")
+                if k in proposal and k in fields
+            }
+            if limits:
+                declare_meal_rules(self.uid, limits, tighten=True)
+            cuisine = None if requested else proposal.get("cuisine")
+            if not requested and not cuisine:
+                return dict(
+                    kind="clarify",
+                    text="Which dish or cuisine would you like me to look for?",
+                )
+            # Model output may narrow discovery, never change quantity or commit an order.
+            inferred = True
+        elif not (
             requested
             or cuisine
-            or named
             or swap
+            or named
             or re.search(
                 "spicy|dinner|lunch|breakfast|vegetarian|jain|teekh|mild|cheaper|khana|snack|under|quick|fast|light|bites",
                 t,
             )
         ):
-            proposal = await interpret(t, self.usage)
-            self.model = bool(proposal)
-            if not proposal.get("query") and not proposal.get("cuisine"):
-                return dict(
-                    kind="clarify",
-                    text="Which dish or cuisine would you like me to look for?",
-                )
-            requested = proposal.get("query", "")
-            cuisine = proposal.get("cuisine")
-            for k in ["max_price", "max_eta"]:
-                if k in proposal:
-                    fields[k] = min(fields.get(k, 10**9), proposal[k])
-            if any(k in proposal for k in ("max_price", "max_eta")):
-                declare_meal_rules(
-                    self.uid,
-                    {k: fields[k] for k in ("max_price", "max_eta") if k in proposal},
-                )
-            amount = proposal.get("quantity", amount)
+            return dict(
+                kind="clarify",
+                text="Which dish or cuisine would you like me to look for?",
+            )
         args = dict(
             fields, query=requested, cuisine=cuisine, quantity=amount, limit=500
         )
@@ -868,19 +788,11 @@ class Turn:
                 found.sort(key=lambda i: not re.search(pattern, i["name"], re.I))
         if not found:
             s["offers"] = []
-            if requested and amount > 1:
-                prices = [
-                    d["price"]
-                    for d in c.dishes.values()
-                    if all(w in d["name"].lower() for w in requested.split())
-                ]
-                if prices and max(prices) * amount > 2000:
-                    budget = self.profile.get("budget")
-                    limit = f" Your saved limit is ₹{budget}." if budget else ""
-                    return dict(
-                        kind="high_value",
-                        text=f"No local match for {amount} portions with these filters. Across the catalog this quantity can exceed ₹2,000.{limit} Should I look for fewer portions within your budget?",
-                    )
+            if requested and amount > 1 and available is not None:
+                return dict(
+                    kind="unavailable",
+                    text=f"No eligible local match for {amount} portions within ₹{available}. Should I look for fewer portions or another dish?",
+                )
             return dict(
                 kind="unavailable",
                 text="No match in "
@@ -906,7 +818,7 @@ class Turn:
                 t,
             )
         )
-        if not alternatives and (swap or (wants_add and not browsing)):
+        if not inferred and not alternatives and (swap or (wants_add and not browsing)):
             pick = offers[0]
             await self.call(
                 "add_to_cart",

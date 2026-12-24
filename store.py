@@ -131,7 +131,7 @@ def meal_rules(db, uid):
     return json.loads(row["rules"]) if row else {}
 
 
-def declare_meal_rules(uid, changes, personal_allergens=()):
+def declare_meal_rules(uid, changes, personal_allergens=(), *, tighten=False):
     """Serialize declarations with cart writes and invalidate earlier approvals."""
     with connect(bool(changes)) as db:
         profile_changed = False
@@ -149,6 +149,10 @@ def declare_meal_rules(uid, changes, personal_allergens=()):
                     profile_changed = True
         old = meal_rules(db, uid)
         rules = old | changes
+        if tighten:
+            for key in ("max_price", "max_eta"):
+                if key in old and key in changes:
+                    rules[key] = min(old[key], changes[key])
         for name in ("allergens", "unverified"):
             if name in changes:
                 combined = set(old.get(name, [])) | set(changes[name])

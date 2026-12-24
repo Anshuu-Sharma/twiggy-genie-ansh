@@ -75,3 +75,11 @@ The browser shows a delayed response notice after five seconds. Ordinary API req
 ## Database timing and rollout
 
 The profile endpoint reads the profile, bag, active quote and order history using one database transaction after authentication. PostgreSQL transactions over 500 ms log acquisition, SQL execution and total time without logging parameters. The default uses direct connections. Set `TWIGGY_POOL=1` to try a pool of up to four connections per worker with idle recycling. Size the total across workers against the database connection limit. Check both cold and warm requests before enabling pooling in production. A local PGlite run exercises the SQL path but does not measure Neon latency.
+
+## Search intent and meal rules
+
+The controller separates what to find from the constraints on it. A budget cannot resolve an unfamiliar dish description. The read-only interpreter in `semantic.py` accepts catalog search terms, with a small fallback for familiar preparations when the provider is unavailable. Inferred matches require a user selection. The model cannot authorize a purchase or change quantities. For unsupported nutritional or texture claims Genie asks a question.
+
+External MCP searches and additions tighten meal-level safety limits before returning results. Changes invalidate existing quotes. Cart and order code reads those rules again from storage. Genie has already declared the user's full budget before it computes the amount left for a new line. An internal ASGI scope flag keeps this temporary search amount from replacing the full budget. The flag is not a tool parameter or request header. Both paths enforce the same stored constraints.
+
+External catalog calls price each requested quantity with the current bag. An optional `replace_id` excludes exactly one existing line for a hypothetical swap. This read leaves the cart unchanged. The server rechecks the actual write against the current cart, independent of the earlier search.

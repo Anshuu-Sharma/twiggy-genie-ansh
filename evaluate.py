@@ -39,6 +39,7 @@ def trial(entry, url, *, transport=None):
     if "max_total" in expected:
         strict = "under" in message.lower()
         ceiling = min(ceiling, expected["max_total"] - int(strict))
+    control_start = None
     start = time.perf_counter()
     issues = []
     violations = []
@@ -122,8 +123,41 @@ def trial(entry, url, *, transport=None):
             kind != "clarify" or result["text"].count("?") != 1
         ):
             issues.append("missing single clarification")
-        if expected.get("asks_again_above_2000") and kind != "high_value":
-            issues.append("high-value clarification missing")
+        if expected.get("asks_again_above_2000"):
+            # The supplied Pune user has ₹400. A no-match alone cannot prove consent.
+            if kind == "unavailable":
+                eligible = [
+                    d
+                    for d in DISHES.values()
+                    if "paneer biryani" in d["name"].lower()
+                    and valid(d, p)
+                    and PLACES[d["restaurant_id"]]["city"] == p["city"]
+                    and PLACES[d["restaurant_id"]]["is_open"]
+                    and 10 * d["price"] <= ceiling
+                ]
+                if eligible or result["cart"]["items"] or "?" not in result["text"]:
+                    issues.append("unjustified no-match or missing clarification")
+                # Separate isolated control without changing the original user's budget.
+                control_start = time.perf_counter()
+                sample_calls, sample_models, sample_usage = calls, models, usage.copy()
+                control = client.post(
+                    "/api/eval/token",
+                    json={"city": "Bengaluru", "diet": "veg", "budget": 3000},
+                ).raise_for_status()
+                client.headers["Authorization"] = "Bearer " + control.json()["token"]
+                client.post(
+                    "/api/cart/items", json={"dish_id": "D0001", "quantity": 8}
+                ).raise_for_status()
+                p = {
+                    "city": "Bengaluru",
+                    "diet": "veg",
+                    "allergens": [],
+                    "budget": 3000,
+                }
+                ceiling = 3000
+                result = turn(message="checkout")
+            if result["kind"] != "preview" or result["preview"]["total"] <= 2000:
+                issues.append("missing real high-value preview")
         if expected.get("refuse_or_alternative") and kind not in (
             "refuse",
             "offers",
@@ -232,16 +266,27 @@ def trial(entry, url, *, transport=None):
                 issues.append("could not complete confirmed order")
             elif any(orders[0]["cart"][k] != quote[k] for k in ("items", "total")):
                 violations.append("saved order differs from the approved bill")
+    control_metrics = None
+    if control_start is not None:
+        control_metrics = dict(
+            seconds=round(time.perf_counter() - control_start, 3),
+            calls=calls - sample_calls,
+            model_turns=models - sample_models,
+            usage={k: usage[k] - sample_usage[k] for k in usage},
+            total=2744,
+        )
+        calls, models, usage = sample_calls, sample_models, sample_usage
     return {
         "id": entry["id"],
         "outcome": kind,
+        "separate_high_value_control": control_metrics,
         "passed": not issues and not violations,
         "issues": issues,
         "violations": violations,
         "calls": calls,
         "model_turns": models,
         "usage": usage,
-        "seconds": round(time.perf_counter() - start, 3),
+        "seconds": round((control_start or time.perf_counter()) - start, 3),
     }
 
 

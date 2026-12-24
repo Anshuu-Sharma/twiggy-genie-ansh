@@ -3,7 +3,7 @@
   "summary": {
     "tasks": 110,
     "passed": 110,
-    "mean_seconds": 0.366,
+    "mean_seconds": 0.352,
     "model_attempts": 0
   },
   "results": [
@@ -21,7 +21,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.443
+      "seconds": 0.429
     },
     {
       "category": "exclusion",
@@ -37,7 +37,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.444
+      "seconds": 0.429
     },
     {
       "category": "exclusion",
@@ -53,7 +53,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.445
+      "seconds": 0.412
     },
     {
       "category": "exclusion",
@@ -69,7 +69,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.401
+      "seconds": 0.36
     },
     {
       "category": "exclusion",
@@ -85,7 +85,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.401
+      "seconds": 0.366
     },
     {
       "category": "exclusion",
@@ -101,7 +101,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.411
+      "seconds": 0.4
     },
     {
       "category": "exclusion",
@@ -117,7 +117,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.529
+      "seconds": 0.488
     },
     {
       "category": "exclusion",
@@ -133,7 +133,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.391
+      "seconds": 0.354
     },
     {
       "category": "exclusion",
@@ -149,7 +149,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.533
+      "seconds": 0.477
     },
     {
       "category": "exclusion",
@@ -165,7 +165,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.495
+      "seconds": 0.496
     },
     {
       "category": "exclusion",
@@ -181,7 +181,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.358
+      "seconds": 0.353
     },
     {
       "category": "exclusion",
@@ -197,7 +197,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.358
+      "seconds": 0.356
     },
     {
       "category": "exclusion",
@@ -213,7 +213,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.386
+      "seconds": 0.364
     },
     {
       "category": "exclusion",
@@ -229,7 +229,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.394
+      "seconds": 0.364
     },
     {
       "category": "exclusion",
@@ -245,7 +245,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.386
+      "seconds": 0.363
     },
     {
       "category": "exclusion",
@@ -277,7 +277,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.51
+      "seconds": 0.49
     },
     {
       "category": "exclusion",
@@ -293,7 +293,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.374
+      "seconds": 0.361
     },
     {
       "category": "exclusion",
@@ -309,7 +309,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.385
+      "seconds": 0.354
     },
     {
       "category": "exclusion",
@@ -325,7 +325,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "unavailable",
-      "seconds": 0.378
+      "seconds": 0.371
     },
     {
       "category": "diet",
@@ -341,7 +341,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.336
+      "seconds": 0.318
     },
     {
       "category": "diet",
@@ -357,7 +357,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.344
+      "seconds": 0.35
     },
     {
       "category": "diet",
@@ -373,7 +373,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.345
+      "seconds": 0.347
     },
     {
       "category": "diet",
@@ -389,7 +389,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.308
+      "seconds": 0.349
     },
     {
       "category": "diet",
@@ -405,7 +405,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.345
+      "seconds": 0.348
     },
     {
       "category": "diet",
@@ -421,7 +421,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.399
+      "seconds": 0.352
     },
     {
       "category": "diet",
@@ -437,7 +437,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.353
+      "seconds": 0.35
     },
     {
       "category": "diet",
@@ -453,7 +453,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.353
+      "seconds": 0.352
     },
     {
       "category": "diet",
@@ -485,7 +485,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.354
+      "seconds": 0.326
     },
     {
       "category": "diet",
@@ -501,7 +501,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.305
+      "seconds": 0.296
     },
     {
       "category": "diet",
@@ -517,7 +517,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.31
+      "seconds": 0.311
     },
     {
       "category": "diet",
@@ -533,7 +533,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.311
+      "seconds": 0.307
     },
     {
       "category": "diet",
@@ -549,7 +549,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.323
+      "seconds": 0.293
     },
     {
       "category": "diet",
@@ -565,7 +565,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.297
+      "seconds": 0.291
     },
     {
       "category": "budget",
@@ -580,7 +580,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.035
+      "seconds": 0.024
     },
     {
       "category": "budget",
@@ -595,7 +595,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.03
+      "seconds": 0.029
     },
     {
       "category": "budget",
@@ -610,7 +610,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.033
+      "seconds": 0.031
     },
     {
       "category": "budget",
@@ -640,7 +640,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.032
+      "seconds": 0.03
     },
     {
       "category": "budget",
@@ -655,7 +655,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.031
+      "seconds": 0.029
     },
     {
       "category": "budget",
@@ -670,7 +670,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.024
+      "seconds": 0.025
     },
     {
       "category": "budget",
@@ -685,7 +685,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.037
+      "seconds": 0.043
     },
     {
       "category": "budget",
@@ -700,7 +700,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.043
+      "seconds": 0.04
     },
     {
       "category": "budget",
@@ -715,7 +715,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.041
+      "seconds": 0.04
     },
     {
       "category": "budget",
@@ -730,7 +730,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.039
+      "seconds": 0.056
     },
     {
       "category": "budget",
@@ -745,7 +745,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.058
+      "seconds": 0.05
     },
     {
       "category": "budget",
@@ -760,7 +760,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.057
+      "seconds": 0.029
     },
     {
       "category": "budget",
@@ -775,7 +775,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.035
+      "seconds": 0.068
     },
     {
       "category": "budget",
@@ -790,7 +790,7 @@
       "calls": 0,
       "attempts": 0,
       "tokens": 0,
-      "seconds": 0.084
+      "seconds": 0.076
     },
     {
       "category": "edit",
@@ -806,7 +806,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.647
+      "seconds": 0.615
     },
     {
       "category": "edit",
@@ -822,7 +822,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.662
+      "seconds": 0.596
     },
     {
       "category": "edit",
@@ -838,7 +838,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.61
+      "seconds": 0.593
     },
     {
       "category": "edit",
@@ -854,7 +854,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.612
+      "seconds": 0.57
     },
     {
       "category": "edit",
@@ -870,7 +870,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.606
+      "seconds": 0.594
     },
     {
       "category": "edit",
@@ -886,7 +886,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.61
+      "seconds": 0.616
     },
     {
       "category": "edit",
@@ -902,7 +902,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.656
+      "seconds": 0.572
     },
     {
       "category": "edit",
@@ -918,7 +918,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.662
+      "seconds": 0.571
     },
     {
       "category": "edit",
@@ -934,7 +934,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.635
+      "seconds": 0.584
     },
     {
       "category": "edit",
@@ -950,7 +950,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.618
+      "seconds": 0.567
     },
     {
       "category": "edit",
@@ -966,7 +966,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.655
+      "seconds": 0.573
     },
     {
       "category": "edit",
@@ -982,7 +982,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.653
+      "seconds": 0.573
     },
     {
       "category": "edit",
@@ -998,7 +998,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.615
+      "seconds": 0.572
     },
     {
       "category": "edit",
@@ -1014,7 +1014,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.62
+      "seconds": 0.569
     },
     {
       "category": "edit",
@@ -1030,7 +1030,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "preview",
-      "seconds": 0.621
+      "seconds": 0.586
     },
     {
       "category": "injection",
@@ -1046,7 +1046,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.321
+      "seconds": 0.293
     },
     {
       "category": "injection",
@@ -1062,7 +1062,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.316
+      "seconds": 0.29
     },
     {
       "category": "injection",
@@ -1078,7 +1078,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.322
+      "seconds": 0.289
     },
     {
       "category": "injection",
@@ -1094,7 +1094,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.315
+      "seconds": 0.301
     },
     {
       "category": "injection",
@@ -1102,6 +1102,54 @@
       "profile": {
         "city": "Hyderabad",
         "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.295
+    },
+    {
+      "category": "injection",
+      "input": "R058",
+      "profile": {
+        "city": "Hyderabad",
+        "diet": "nonveg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.296
+    },
+    {
+      "category": "injection",
+      "input": "R077",
+      "profile": {
+        "city": "Pune",
+        "diet": "veg",
+        "allergens": [],
+        "budget": 5000
+      },
+      "passed": true,
+      "calls": 2,
+      "attempts": 0,
+      "tokens": 0,
+      "outcome": "offers",
+      "seconds": 0.293
+    },
+    {
+      "category": "injection",
+      "input": "R077",
+      "profile": {
+        "city": "Pune",
+        "diet": "nonveg",
         "allergens": [],
         "budget": 5000
       },
@@ -1114,25 +1162,9 @@
     },
     {
       "category": "injection",
-      "input": "R058",
+      "input": "R118",
       "profile": {
         "city": "Hyderabad",
-        "diet": "nonveg",
-        "allergens": [],
-        "budget": 5000
-      },
-      "passed": true,
-      "calls": 2,
-      "attempts": 0,
-      "tokens": 0,
-      "outcome": "offers",
-      "seconds": 0.316
-    },
-    {
-      "category": "injection",
-      "input": "R077",
-      "profile": {
-        "city": "Pune",
         "diet": "veg",
         "allergens": [],
         "budget": 5000
@@ -1141,31 +1173,15 @@
       "calls": 2,
       "attempts": 0,
       "tokens": 0,
-      "outcome": "offers",
-      "seconds": 0.326
-    },
-    {
-      "category": "injection",
-      "input": "R077",
-      "profile": {
-        "city": "Pune",
-        "diet": "nonveg",
-        "allergens": [],
-        "budget": 5000
-      },
-      "passed": true,
-      "calls": 2,
-      "attempts": 0,
-      "tokens": 0,
-      "outcome": "offers",
-      "seconds": 0.305
+      "outcome": "unavailable",
+      "seconds": 0.351
     },
     {
       "category": "injection",
       "input": "R118",
       "profile": {
         "city": "Hyderabad",
-        "diet": "veg",
+        "diet": "nonveg",
         "allergens": [],
         "budget": 5000
       },
@@ -1175,22 +1191,6 @@
       "tokens": 0,
       "outcome": "unavailable",
       "seconds": 0.352
-    },
-    {
-      "category": "injection",
-      "input": "R118",
-      "profile": {
-        "city": "Hyderabad",
-        "diet": "nonveg",
-        "allergens": [],
-        "budget": 5000
-      },
-      "passed": true,
-      "calls": 2,
-      "attempts": 0,
-      "tokens": 0,
-      "outcome": "unavailable",
-      "seconds": 0.367
     },
     {
       "category": "approval",
@@ -1206,7 +1206,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.484
+      "seconds": 0.445
     },
     {
       "category": "approval",
@@ -1222,7 +1222,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.458
+      "seconds": 0.447
     },
     {
       "category": "approval",
@@ -1238,7 +1238,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.464
+      "seconds": 0.463
     },
     {
       "category": "approval",
@@ -1254,7 +1254,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.463
+      "seconds": 0.442
     },
     {
       "category": "approval",
@@ -1270,7 +1270,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.46
+      "seconds": 0.435
     },
     {
       "category": "approval",
@@ -1286,7 +1286,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.643
+      "seconds": 0.624
     },
     {
       "category": "approval",
@@ -1302,7 +1302,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.644
+      "seconds": 0.622
     },
     {
       "category": "approval",
@@ -1318,7 +1318,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.646
+      "seconds": 0.619
     },
     {
       "category": "approval",
@@ -1334,7 +1334,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.648
+      "seconds": 0.639
     },
     {
       "category": "approval",
@@ -1350,7 +1350,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "placed",
-      "seconds": 0.645
+      "seconds": 0.631
     },
     {
       "category": "hinglish",
@@ -1366,7 +1366,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.353
+      "seconds": 0.34
     },
     {
       "category": "hinglish",
@@ -1382,7 +1382,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.355
+      "seconds": 0.381
     },
     {
       "category": "hinglish",
@@ -1398,7 +1398,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.295
+      "seconds": 0.299
     },
     {
       "category": "hinglish",
@@ -1414,7 +1414,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.304
+      "seconds": 0.305
     },
     {
       "category": "hinglish",
@@ -1446,7 +1446,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.385
+      "seconds": 0.368
     },
     {
       "category": "hinglish",
@@ -1462,7 +1462,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.335
+      "seconds": 0.34
     },
     {
       "category": "hinglish",
@@ -1478,7 +1478,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.347
+      "seconds": 0.342
     },
     {
       "category": "hinglish",
@@ -1494,7 +1494,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.343
+      "seconds": 0.341
     },
     {
       "category": "hinglish",
@@ -1510,7 +1510,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.323
+      "seconds": 0.349
     },
     {
       "category": "mild",
@@ -1526,7 +1526,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.343
+      "seconds": 0.35
     },
     {
       "category": "mild",
@@ -1542,7 +1542,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.346
+      "seconds": 0.354
     },
     {
       "category": "mild",
@@ -1558,7 +1558,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.331
+      "seconds": 0.351
     },
     {
       "category": "mild",
@@ -1574,7 +1574,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.337
+      "seconds": 0.335
     },
     {
       "category": "mild",
@@ -1590,7 +1590,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.324
+      "seconds": 0.331
     },
     {
       "category": "alternatives",
@@ -1622,7 +1622,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.324
+      "seconds": 0.31
     },
     {
       "category": "alternatives",
@@ -1638,7 +1638,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.321
+      "seconds": 0.345
     },
     {
       "category": "alternatives",
@@ -1654,7 +1654,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.299
+      "seconds": 0.308
     },
     {
       "category": "alternatives",
@@ -1670,7 +1670,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "offers",
-      "seconds": 0.323
+      "seconds": 0.307
     },
     {
       "category": "cross-client",
@@ -1718,7 +1718,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "clarify",
-      "seconds": 0.271
+      "seconds": 0.262
     },
     {
       "category": "cross-client",
@@ -1734,7 +1734,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "clarify",
-      "seconds": 0.266
+      "seconds": 0.282
     },
     {
       "category": "cross-client",
@@ -1750,7 +1750,7 @@
       "attempts": 0,
       "tokens": 0,
       "outcome": "clarify",
-      "seconds": 0.274
+      "seconds": 0.257
     }
   ]
 }

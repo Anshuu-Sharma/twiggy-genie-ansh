@@ -12,7 +12,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 import commerce as c
-from store import Diet, identify
+from store import Diet, Profile, declare_meal_rules, identify
 
 domain = os.getenv("PUBLIC_HOST", "localhost")
 hosts = ["localhost:*", "127.0.0.1:*", "localhost", "127.0.0.1", "testserver", domain]
@@ -43,6 +43,24 @@ def account(ctx):
     return ctx.request_context.request.scope["twiggy_uid"]
 
 
+def remember_limits(ctx, diet, allergens, price, eta, veg=False):
+    # Only the trusted ASGI caller computes a transient remaining search budget.
+    # Remote clients cannot set ASGI scope keys through headers or JSON.
+    if ctx.request_context.request.scope.get("twiggy_internal"):
+        return
+    rules = {}
+    if veg or diet:
+        rules["diet"] = "veg" if veg and diet != "jain" else diet
+    if allergens:
+        rules["allergens"] = Profile(allergens=allergens).allergens
+    if price is not None:
+        rules["max_price"] = price
+    if eta is not None:
+        rules["max_eta"] = eta
+    if rules:
+        declare_meal_rules(account(ctx), rules, tighten=True)
+
+
 @mcp.tool()
 def search_restaurants(
     ctx: Context,
@@ -54,20 +72,33 @@ def search_restaurants(
     allergens: list[str] | None = None,
     max_price: Price | None = None,
     min_rating: Annotated[float, Field(ge=0, le=5)] = 0,
-    max_eta: int | None = None,
+    max_eta: Annotated[int, Field(ge=1)] | None = None,
     min_spice: Spice = 1,
     max_spice: Spice = 5,
     quantity: Qty = 1,
     limit: Annotated[int, Field(ge=1, le=500)] = 30,
+    replace_id: str | None = None,
 ) -> c.Results:
-    """Find open local restaurants and matching safe dishes. max_price is for the requested quantity, max_eta in minutes. Allergens exclude ingredients."""
-    return c.search(account(ctx), **locals())
+    """Find open local restaurants and matching safe dishes. Diet, veg, allergens, max_price (whole bag INR) and max_eta (minutes) tighten this meal until placement or explicit clear. Use replace_id to price a swap instead of an addition."""
+    remember_limits(ctx, diet, allergens, max_price, max_eta, veg)
+    return c.search(
+        account(ctx),
+        for_addition=not ctx.request_context.request.scope.get("twiggy_internal"),
+        **locals(),
+    )
 
 
 @mcp.tool()
-def get_menu(ctx: Context, restaurant_id: str) -> c.Results:
+def get_menu(
+    ctx: Context, restaurant_id: str, replace_id: str | None = None
+) -> c.Results:
     """Read a restaurant's profile-compatible menu and open status by original ID."""
-    return c.search(account(ctx), restaurant_id=restaurant_id)
+    return c.search(
+        account(ctx),
+        restaurant_id=restaurant_id,
+        for_addition=True,
+        replace_id=replace_id,
+    )
 
 
 @mcp.tool()
@@ -79,12 +110,14 @@ def add_to_cart(
     expected_version: int | None = None,
     replace_id: str | None = None,
     max_total: Price | None = None,
-    max_eta: int | None = None,
+    max_eta: Annotated[int, Field(ge=1)] | None = None,
     diet: Diet | None = None,
     allergens: list[str] | None = None,
     restaurant_id: str | None = None,
 ) -> c.Cart:
     """Add a dish by ID or edit with set, remove, replace (provide replace_id) or clear (empty dish_id). Enforces the full cart budget, diet and allergens."""
+    if action not in ("clear", "remove"):
+        remember_limits(ctx, diet, allergens, max_total, max_eta)
     args = locals().copy()
     del args["ctx"]
     return c.edit(account(ctx), **args)
@@ -137,10 +170,16 @@ async def endpoint(scope, receive, send):
     await transport(scope, receive, send)
 
 
+async def internal_endpoint(scope, receive, send):
+    scope["twiggy_internal"] = True
+    await endpoint(scope, receive, send)
+
+
 async def invoke(auth, name, args):
     # Stateless JSON-RPC over the exact same HTTP handler as an external client.
     async with httpx.AsyncClient(
-        transport=httpx.ASGITransport(app=endpoint), base_url="http://localhost"
+        transport=httpx.ASGITransport(app=internal_endpoint),
+        base_url="http://localhost",
     ) as client:
         result = await client.post(
             "/mcp",

@@ -433,3 +433,148 @@ def test_edit_form_preserves_avoidance(signed_http):
             "allergens": ["peanut"],
         }
         assert reply["offers"] and all(x["spice_level"] <= 3 for x in reply["offers"])
+
+
+def test_public_search_constrains_later_calls(signed_http):
+    uid, token = account()
+    with signed_http(token) as client:
+
+        def tool(name, **kwargs):
+            r = client.post(
+                "/mcp",
+                headers={"Accept": "application/json, text/event-stream"},
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": "tools/call",
+                    "params": {"name": name, "arguments": kwargs},
+                },
+            )
+            return r.json()["result"]
+
+        c.edit(uid, "D0015")
+        quote = c.preview(uid)
+        assert not tool(
+            "search_restaurants",
+            allergens=["peanuts"],
+            veg=True,
+            max_price=300,
+            max_eta=45,
+        )["isError"]
+        assert tool("place_order", confirmation_id=quote.confirmation_id)["isError"]
+        assert tool("preview_order")["isError"]
+        tool("add_to_cart", action="remove", dish_id="D0015")
+        tool("search_restaurants", max_price=900, allergens=[], diet="nonveg")
+        for dish in ["D0015", "D0001", "D0002"]:
+            assert tool("add_to_cart", dish_id=dish)["isError"]
+        menu = tool("get_menu", restaurant_id="R001")["structuredContent"]["dishes"]
+        assert menu and all(
+            i["price"] <= 300
+            and i["eta"] <= 45
+            and "peanut" not in i["allergens"]
+            and i["veg_type"] == "veg"
+            for i in menu
+        )
+        assert not tool("add_to_cart", action="clear", dish_id="")["isError"]
+        assert not tool("add_to_cart", dish_id="D0015")["isError"]
+        assert not c.history(uid)
+
+
+def test_descriptive_requests(signed_http):
+    with signed_http(account()[1]) as client:
+        r = chat_result(
+            client, message="Could you find me savory Indian crepes under ₹400?"
+        )
+        assert r["offers"] and all(
+            "dosa" in i["name"].lower() and i["price"] < 400 for i in r["offers"]
+        )
+        for q in [
+            "high protein vegetarian dinner",
+            "something comforting after a long day",
+            "something crunchy but not oily",
+            "something my grandmother can easily chew",
+        ]:
+            result = chat_result(client, message=q)
+            assert result["kind"] == "clarify" and not result["cart"]["items"]
+
+
+def test_budget_does_not_bypass_semantic_lookup(signed_http, monkeypatch):
+    import semantic
+
+    seen = []
+
+    async def proposal(t, usage):
+        seen.append(t)
+        return {"query": "dosa", "quantity": 20, "max_price": 9999}
+
+    monkeypatch.setattr(semantic, "interpret", proposal)
+    with signed_http(account()[1]) as client:
+        result = chat_result(
+            client, message="Get me thin fermented rounds under ₹300 without peanuts"
+        )
+        assert seen and result["model"] and result["offers"]
+        assert all(
+            i["price"] < 300 and i["quantity"] == 1 and "peanut" not in i["allergens"]
+            for i in result["offers"]
+        )
+        assert not result["cart"]["items"]
+
+
+def test_alternative_never_reorders(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0001")
+    c.place(uid, c.preview(uid).confirmation_id)
+    with signed_http(token) as client:
+        r = chat_result(client, message="Suggest an alternative to my usual under 400")
+        assert r["kind"] == "offers" and not r["cart"]["items"]
+        assert all(
+            "Mysore Masala Dosa" not in i["name"] and i["price"] < 400
+            for i in r["offers"]
+        )
+
+
+def test_addition_vs_replacement_budget(signed_http):
+    uid, token = account(budget=500)
+    c.edit(uid, "D0001")
+    with signed_http(token) as client:
+        for name, args in (
+            ("search_restaurants", {"limit": 500}),
+            ("get_menu", {"restaurant_id": "R001"}),
+        ):
+
+            def search(**extra):
+                r = client.post(
+                    "/mcp",
+                    headers={"Accept": "application/json, text/event-stream"},
+                    json={
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {"name": name, "arguments": args | extra},
+                    },
+                )
+                return r.json()["result"]["structuredContent"]["dishes"]
+
+            assert all(d["price"] <= 157 for d in search())
+            assert "D0002" in {d["id"] for d in search(replace_id="D0001")}
+
+
+@pytest.mark.parametrize(
+    "query,expected",
+    [
+        ("a flaky stuffed flatbread under ₹400", "paratha"),
+        ("a syrup soaked sweet ball under ₹200", "gulab jamun"),
+        ("a savoury pancake with a crisp edge under ₹400", "dosa"),
+        ("a steaming bowl of pho under ₹400", None),
+    ],
+)
+def test_unverified_food_never_auto_orders(signed_http, query, expected):
+    with signed_http(account()[1]) as client:
+        r = chat_result(client, message=query)
+        assert not r["cart"]["items"]
+        if expected is None:
+            assert r["kind"] == "clarify"
+        else:
+            assert r["kind"] == "unavailable" or (
+                r["offers"] and all(expected in d["name"].lower() for d in r["offers"])
+            )

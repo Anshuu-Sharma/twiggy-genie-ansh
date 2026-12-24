@@ -26,3 +26,5 @@ extended-results.json
 semantic-results.json
 eval-local.json
 extended-local.json
+
+semantic-local.json

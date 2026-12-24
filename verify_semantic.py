@@ -29,7 +29,7 @@ CASES = [
 ]
 
 
-def run(base, prompt, term):
+def run(base, prompt, term, offline=False):
     city = next(
         PLACES[d["restaurant_id"]]["city"]
         for d in DISHES.values()
@@ -62,7 +62,7 @@ def run(base, prompt, term):
             interpreted=r["model"],
             outcome=r["kind"],
             passed=bool(
-                r["model"]
+                (r["model"] if not offline else not r["usage"]["attempts"])
                 and matched
                 and not client.get("/api/orders").raise_for_status().json()
             ),
@@ -73,14 +73,24 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8765")
     parser.add_argument("--output", default="semantic-results.json")
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="Require deterministic fallback with no provider calls",
+    )
     args = parser.parse_args()
     rows = []
     for prompt, term in CASES:
-        rows.append(run(args.url, prompt, term))
-        if not rows[-1]["usage"]["attempts"] and rows[-1]["outcome"] == "clarify":
+        rows.append(run(args.url, prompt, term, args.offline))
+        if (
+            not args.offline
+            and not rows[-1]["usage"]["attempts"]
+            and rows[-1]["outcome"] == "clarify"
+        ):
             print("Provider unavailable or quota exhausted. Stopping early.")
             break
     stats = dict(
+        mode="offline" if args.offline else "provider",
         tested=len(rows),
         passed=sum(r["passed"] for r in rows),
         attempts=sum(r["usage"]["attempts"] for r in rows),

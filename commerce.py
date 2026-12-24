@@ -163,11 +163,28 @@ def search(
     max_spice=5,
     quantity=1,
     limit=60,
+    for_addition=False,
+    replace_id=None,
     **_,
 ):
     with connect() as db:
-        p = user(db, uid)["profile"]
+        current = user(db, uid)
+        p = current["profile"]
         rules = meal_rules(db, uid)
+    if replace_id and replace_id not in current["cart"]:
+        raise Problem("Select an existing cart item to replace.")
+    retained = (
+        {k: v for k, v in current["cart"].items() if k != replace_id}
+        if for_addition
+        else {}
+    )
+    subtotal = sum(dishes[k]["price"] * n for k, n in retained.items())
+    if retained:
+        try:
+            validate_meal(build_cart(current | {"cart": retained}), rules)
+        except Problem:
+            # No addition can repair a conflicting line. A replacement may.
+            return Results(restaurants=[], dishes=[])
     require_declared_ingredients(rules)
     if city and city.casefold() != p["city"].casefold():
         raise Problem("Change the delivery city in your profile first.")
@@ -190,7 +207,11 @@ def search(
         ):
             continue
         eligible = []
+        if retained and rid != dishes[next(iter(retained))]["restaurant_id"]:
+            continue
         for d in menus[rid]:
+            if retained.get(d["id"], 0) + quantity > 99:
+                continue
             if not compatible(d, p["diet"], p["allergens"]) or not compatible(
                 d, diet or "nonveg", avoid
             ):
@@ -202,7 +223,7 @@ def search(
             if not min_spice <= d["spice_level"] <= max_spice:
                 continue
             if any(
-                d["price"] * quantity > v
+                subtotal + d["price"] * quantity > v
                 for v in (p["budget"], max_price, rules.get("max_price"))
                 if v is not None
             ):
