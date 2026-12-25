@@ -715,3 +715,66 @@ def test_followup_with_background(signed_http, prompt, count):
         result = chat_result(client, message=prompt)
         assert result["preview"]["total"] == 343 * count
         assert not c.history(uid)
+
+
+def test_new_turn_retires_original_quote_even_without_cart_edit(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0001", quantity=2)
+    with signed_http(token) as client:
+        bill = chat_result(client, message="checkout")["preview"]
+        answer = chat_result(client, message="What would double that cost?")
+        assert str(343 * 4) in answer["text"] and answer["cart"]["total"] == 686
+        with pytest.raises(store.Problem):
+            c.place(uid, bill["confirmation_id"])
+        assert not c.history(uid)
+
+
+def test_unverified_restriction_survives_external_filter(signed_http):
+    uid, token = account()
+    with signed_http(token) as client:
+        chat_result(client, message="I have a food allergy")
+        rules = store.declare_meal_rules(uid, {"allergens": ["egg"]}, tighten=True)
+        assert rules["unverified"]
+        with pytest.raises(store.Problem):
+            c.edit(uid, "D0001")
+
+
+def test_contextual_price_filter_keeps_dish(signed_http):
+    uid, token = account()
+    with signed_http(token) as client:
+        chat_result(client, message="Show me dosa")
+        revised = chat_result(client, message="Only under 350 please")
+        assert revised["offers"] and all(
+            "dosa" in d["name"].lower() and d["price"] < 350 for d in revised["offers"]
+        )
+        assert not c.view(uid).items
+
+
+def test_followup_safety_after_estimate(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0010")
+    with signed_http(token) as client:
+        before = chat_result(client, message="checkout")
+        answer = chat_result(client, message="Is my bag below ₹550?")
+        assert answer["meal_rules"] == before["meal_rules"]
+        assert str(before["cart"]["total"]) in answer["text"]
+        warning = chat_result(
+            client, message="I start itching whenever I have groundnuts"
+        )
+        assert "peanut" in warning["meal_rules"]["allergens"]
+        assert chat_result(client, message="checkout")["kind"] != "preview"
+        assert not c.history(uid)
+
+
+@pytest.mark.parametrize("n", [2, 3, 5])
+def test_conditional_revision_requires_new_consent(signed_http, n):
+    uid, token = account()
+    c.edit(uid, "D0001")
+    with signed_http(token) as client:
+        old = chat_result(client, message="checkout")["preview"]
+        revised = chat_result(
+            client, message=f"Yes, provided you set the quantity to {n}"
+        )
+        assert revised["preview"]["total"] == 343 * n
+        assert revised["preview"]["confirmation_id"] != old["confirmation_id"]
+        assert not c.history(uid)

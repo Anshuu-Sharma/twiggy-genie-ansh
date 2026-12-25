@@ -232,3 +232,27 @@ def test_texture_vs_dish_description():
 )
 def test_logistics_are_not_dish_descriptions(phrase):
     assert not semantic.describes_dish(phrase)
+
+
+@pytest.mark.parametrize(
+    "ingredient,tag",
+    [
+        ("almonds", "tree_nut"),
+        ("milk", "dairy"),
+        ("prawns", "shellfish"),
+        ("tofu", "unverified"),
+    ],
+)
+@pytest.mark.parametrize("verb", ["leave", "keep", "filter"])
+def test_separated_exclusion_verb(verb, ingredient, tag):
+    labels, unknown, _ = exclusions(f"{verb} all {ingredient} out of our meal")
+    assert unknown if tag == "unverified" else tag in labels
+
+
+def test_multiple_counts_only_combine_with_explicit_recipients():
+    from ordering_language import quantity_edit
+
+    assert quantity_edit("2 for us and 3 for them") == ("set", 5, "")
+    assert quantity_edit("2 for us and 3 for them if cheap") is None
+    assert quantity_edit("make it 6. correction, make it 3") == ("set", 3, "")
+    assert quantity_edit("add 2 more. correction, make it 3") is None

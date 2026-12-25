@@ -10,6 +10,9 @@ from pydantic import BaseModel
 from store import CITIES, DATA, Problem, Profile, connect, key, meal_rules, user
 
 
+EXTRA_APPROVAL_LIMIT = 2000
+
+
 def catalog(name, count):
     rows = json.loads((DATA / f"{name}.json").read_text(encoding="utf8"))
     result = {row["id"]: row for row in rows}
@@ -283,7 +286,7 @@ def build_cart(u, *, check_diet=True):
         total=total,
         budget=p["budget"],
         eta=max((i.eta for i in items), default=0),
-        needs_extra_confirmation=total > 2000,
+        needs_extra_confirmation=total > EXTRA_APPROVAL_LIMIT,
     )
 
 
@@ -446,7 +449,9 @@ def place(uid, confirmation_id, confirm_high_value=False):
         if not cart.items or quote["total"] != cart.total:
             raise Problem("Bill changed. Preview again.")
         validate_meal(cart, meal_rules(db, uid))
-        if cart.total > 2000 and (not quote["extra"] or not confirm_high_value):
+        if cart.total > EXTRA_APPROVAL_LIMIT and (
+            not quote["extra"] or not confirm_high_value
+        ):
             if not quote["extra"]:
                 db.execute(
                     "UPDATE quotes SET extra=1 WHERE id=? AND owner=?",

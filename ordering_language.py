@@ -151,10 +151,35 @@ UNSPECIFIED = re.compile(
 # Catch reactions whether the food appears before or after the symptom.
 # Never infer a specific ingredient from the current cart or dining history.
 SYMPTOM = re.compile(
-    r"\b(?:hives|rash(?:es)?|anaphylaxis|anaphylactic|allergic reaction|"
+    r"\b(?:itch(?:y|ing|es)?|hives|rash(?:es)?|anaphylaxis|anaphylactic|allergic reaction|"
     r"(?:difficulty|trouble|problems?) breathing|(?:can't|cannot) breathe|"
     r"(?:throat|tongue|lips?|face|airway) (?:to )?(?:clos\w+|swell\w*|tighten\w*)|"
     r"swelling|wheezing)\b"
+)
+
+
+# A hazard declaration still needs to block checkout when the grammar of
+# the sentence cannot be mapped to a conventional "avoid X" request.
+HAZARD = re.compile(
+    r"\b(?:allerg(?:ic|y|ies)|intoleran(?:t|ce)|anaphyla\w*|cross[- ]contact|"
+    r"cross[- ]contamin\w*|life[- ]threatening|hospitali[sz]\w*|"
+    r"(?:can't|cannot|mustn't|must not) (?:risk|touch|be exposed to|be near)|"
+    r"(?:bad|serious|severe|dangerous|adverse) reaction|"
+    r"(?:is|are) (?:a )?(?:medical risk|unsafe|dangerous|deadly|forbidden)|"
+    r"(?:strictly |absolutely )?(?:off[- ]limits|no[- ]go))\b"
+)
+
+
+# Independent second pass for separated verb/object constructions and
+# restrictions where the ingredient is introduced before the prohibition.
+EXCLUDE_OBJECT = re.compile(
+    r"\b(?:leave|keep|take|cut|filter|strip|pick)\s+(?P<object>[\w ,\-]{1,90}?)\s+"
+    r"(?:out|off|away)(?:\s+(?:of|from)\s+(?:(?:my|our|the|this|any) )?(?:meal|dish|food|order|plate|bag|cart))?\b"
+)
+PROHIBITION = re.compile(
+    r"\b(?:cannot|can't|mustn't|must not|never|no trace(?:s)?|exclude|forbidden|"
+    r"skip|avoid|keep away|stay away|leave out|do not (?:put|use|include|add)|"
+    r"don't (?:put|use|include|add)|shouldn't (?:have|contain)|isn't allowed|aren't allowed)\b"
 )
 
 
@@ -196,7 +221,7 @@ def exclusions(text):
         record(clause)
         spans.append((m.start(), end))
     for m in SUFFIX.finditer(text):
-        if any(a <= m.start() < b for a, b in spans):
+        if any(a < m.end() and m.start() < b for a, b in spans):
             continue
         start = m.start()
         while True:
@@ -218,16 +243,42 @@ def exclusions(text):
             record(term)
         spans.append((start, m.end()))
     for clause in re.finditer(r"[^.;!?]+", text):
-        if not SYMPTOM.search(clause[0]):
+        covered = any(clause.start() <= a < clause.end() for a, b in spans)
+        if not SYMPTOM.search(clause[0]) and (covered or not HAZARD.search(clause[0])):
             continue
         triggers = list(INGREDIENT.finditer(clause[0]))
         for trigger in triggers:
             record(trigger[0])
-        if not triggers and not any(
-            clause.start() <= a < clause.end() for a, b in spans
-        ):
+        if not triggers and not covered:
             unknown.add("unspecified ingredient")
         spans.append(clause.span())
+    for m in EXCLUDE_OBJECT.finditer(text):
+        # "Take two off" changes a count; it is not an ingredient rule.
+        if re.fullmatch(
+            r"(?:one|\d+)(?: (?:portions?|plates?|servings?))?", m["object"]
+        ):
+            continue
+        record(m["object"])
+        spans.append(m.span())
+    for clause in re.finditer(r"[^.;!?]+", text):
+        if not PROHIBITION.search(clause[0]):
+            continue
+        candidates = list(INGREDIENT.finditer(clause[0]))
+        if candidates and not any(
+            INGREDIENT.search(text[a:b])
+            for a, b in spans
+            if clause.start() <= a < clause.end()
+        ):
+            for ingredient in candidates:
+                record(ingredient[0])
+                spans.append(
+                    (
+                        clause.start() + ingredient.start(),
+                        clause.start() + ingredient.end(),
+                    )
+                )
+            if len(candidates) == 1:
+                unknown.difference_update({"it", "that", "this", "them"})
     if not spans and UNSPECIFIED.search(text):
         unknown.add("unspecified ingredient")
     clean = list(text)
@@ -299,12 +350,31 @@ def normalize_preferences(text):
 
 def quantity_edit(text):
     """Parse a complete cart instruction. Never treat a price or ETA as a count."""
+    # Conditional assent can request a fresh quote, never authorize payment.
+    # Only strip a leading qualifier if a complete edit follows it.
+    text = re.sub(
+        r"^(?:yes|ok(?:ay)?|haan|sure|confirm)[ ,]+(?:but )?"
+        r"(?:only if|provided(?: that)?|as long as|on (?:the )?condition(?: that)?|if)"
+        r"\s+(?:you )?(?=(?:change|make|set|increase|decrease|reduce|update)\b)",
+        "",
+        text,
+    )
     # A contextual preamble may precede a standalone instruction. Do not
     # strip conditions, negation or another cart action from the same turn.
     if re.search(
         r"\b(?:if|unless|provided|would cost|don't|not|never|might|maybe|suppose|imagine|what if)\b",
         text,
     ):
+        return None
+    # A corrected number supersedes an earlier number only for the same
+    # absolute edit. Never silently compose edits on different subjects.
+    corrected = re.split(
+        r"[.;!,]\s*(?:sorry|correction|actually|rather|i mean)[, ]+", text, maxsplit=1
+    )
+    if len(corrected) == 2:
+        left, right = (quantity_edit(part) for part in corrected)
+        if left and right and left[0] == right[0] == "set" and left[2] == right[2]:
+            return right
         return None
     clauses = re.split(r"(?:[.;!]\s+|,\s*(?:so|therefore|now)\s+)", text)
     if len(clauses) > 1:
@@ -320,7 +390,7 @@ def quantity_edit(text):
         text,
     )
     text = re.sub(
-        r"^(?:(?:actually|please|yes|haan|okay|ok|but|and|(?:can|could|would|will) (?:you|we|i)|let's|let us)[, ]+)+",
+        r"^(?:(?:actually|please|yes|haan|okay|ok|but|except|and|(?:can|could|would|will) (?:you|we|i)|let's|let us)[, ]+)+",
         "",
         text,
     )
@@ -328,11 +398,28 @@ def quantity_edit(text):
     text = re.sub(r"\b(?:a pair|a couple)\b", "2", text)
     text = re.sub(r"\b(?:(?:a )?single|one)\b", "1", text)
     text = re.sub(
-        r"\b(?:i|we) (?:just |only )?(?:need|want|would like)\b", "i need", text
+        r"\b(?:i|we) (?:just |only |actually |now )?(?:need|want|would like)\b",
+        "i need",
+        text,
     )
     text = re.sub(r"\b(?:just|only) (?=\d)", "", text)
     unit = r"(?:portions?|servings?|plates?|pieces?|items?|units?)"
     units = rf"(?: {unit})?"
+    # Sum independently specified portions for a group. Each segment
+    # must provide a count and a recipient, not a second dish or a price.
+    shares = re.split(r",\s*(?:and )?|\s+(?:and|plus)\s+", text)
+    if len(shares) > 1:
+        assignments = [
+            re.fullmatch(
+                r"(\d{1,3})"
+                + units
+                + r" for (?:me|us|you|them|him|her|(?:my |our |the )?[a-z]+)",
+                part,
+            )
+            for part in shares
+        ]
+        if all(assignments):
+            return "set", sum(int(x[1]) for x in assignments), ""
     # Normalize auxiliary verbs only when the rest is a quantity instruction.
     text = re.sub(
         r"^(?:get|give me|have|add|i need) (?=another |additional |extra )", "", text

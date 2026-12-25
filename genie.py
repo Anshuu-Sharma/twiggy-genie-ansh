@@ -6,6 +6,7 @@ import re
 import time
 from datetime import datetime, timedelta, timezone
 
+import reasoning
 import semantic
 
 import commerce as c
@@ -275,6 +276,7 @@ class Turn:
     async def run(self, message, action, dish_id, version, confirmation_id=None):
         t = normalize_request(message) if action == "chat" else ""
         s = self.state
+        frame = reasoning.frame(t)
         # Handle questions about an existing meal separately from a declaration.
         inspection = bool(
             re.fullmatch(
@@ -291,11 +293,26 @@ class Turn:
                 c.withdraw(self.uid, s["pending"]["confirmation_id"])
             s.clear()
             return dict(kind="reset", text="")
-        resize = quantity_edit(t) if action == "chat" else None
+        cautious = action == "chat" and (
+            reasoning.read_only(t)
+            or bool(frame.fact)
+            or frame.revision
+            and not re.match(
+                r"^(?:actually|instead) (?:make|set|add|remove|swap|order|replace)", t
+            )
+        )
+        resize = (
+            quantity_edit(t)
+            if action == "chat" and not reasoning.QUESTION.search(t)
+            else None
+        )
         reaction = action == "chat" and SYMPTOM.search(t)
         if reaction:
             inspection = False
         changes = constraints(t, {}) if action == "chat" and not inspection else {}
+        if frame.fact and not reaction and not re.match(r"^(yes|confirm|haan)\b", t):
+            for key in ("max_price", "max_eta", "diet"):
+                changes.pop(key, None)
         # "Up to" in a complete count instruction specifies portions, not rupees.
         if resize and re.search(r"\bup to \d", t):
             changes.pop("max_price", None)
@@ -326,8 +343,27 @@ class Turn:
                 unverified.append("vegan ingredients")
             if unverified:
                 changes["unverified"] = unverified
+        # Hypothetical spending and ETA questions must not relax or rewrite limits.
+        if (
+            reasoning.QUESTION.search(t)
+            and re.search(r"\b(?:would|could|what if|suppose|imagine|afford)\b", t)
+            and not re.match(r"(?:yes|confirm|haan)\b", t)
+        ):
+            changes.pop("max_price", None)
+            changes.pop("max_eta", None)
         self.saved_allergens = sorted(set(personal) - set(self.profile["allergens"]))
-        active = declare_meal_rules(self.uid, changes, personal)
+        active = declare_meal_rules(
+            self.uid,
+            changes,
+            personal,
+            tighten=cautious,
+            resolves_unknown=bool(
+                s.get("awaiting_allergen")
+                and action == "chat"
+                and not inspection
+                and not changes.get("unverified")
+            ),
+        )
         if "unspecified ingredient" not in active.get("unverified", []):
             s.pop("awaiting_allergen", None)
         pending = s.pop("pending", None)
@@ -382,16 +418,25 @@ class Turn:
                 order=order,
                 text="Order placed! I’ll keep you updated here.",
             )
-        if action == "preview" or t in {
-            "checkout",
-            "check out",
-            "order now",
-            "place order",
-            "place my order",
-            "review order",
-            "confirm order",
-            "order it",
-        }:
+        # Any new turn other than explicit approval retires the displayed quote
+        # across all clients, including saved MCP confirmation IDs.
+        if pending:
+            c.withdraw(self.uid, pending["confirmation_id"])
+        if (
+            action == "preview"
+            or frame.review
+            or t
+            in {
+                "checkout",
+                "check out",
+                "order now",
+                "place order",
+                "place my order",
+                "review order",
+                "confirm order",
+                "order it",
+            }
+        ):
             return await self.preview()
         if t in {
             "no",
@@ -405,8 +450,6 @@ class Turn:
             "don't place it",
             "do not place it",
         }:
-            if pending:
-                c.withdraw(self.uid, pending["confirmation_id"])
             return dict(
                 kind="declined", text="Nothing placed. You can keep editing your cart."
             )
@@ -475,13 +518,66 @@ class Turn:
             )
         cart = await self.call("view_cart")
         items = cart["items"]
+        if (
+            action == "chat"
+            and re.search(
+                r"\b(?:other|another|different) (?:one|option|choice|item)\b", t
+            )
+            and len(s.get("offers", [])) > 1
+            and not re.search(r"\b(?:find|suggest|show|recommend)\b", t)
+        ):
+            return dict(
+                kind="clarify",
+                text="Which option do you mean? Choose by name or position.",
+            )
+        if action == "chat" and not changes.get("allergens") and not resize:
+            info = reasoning.answer_fact(
+                frame.fact,
+                t,
+                cart,
+                s.get("offers", []),
+                s.get("focus"),
+                remaining_budget(items, active, self.profile),
+            )
+            if info:
+                return dict(kind="details", text=info)
+        if (
+            items
+            and changes
+            and not re.search(r"\b(?:remove|delete|swap|replace|clear)\b", t)
+        ):
+            try:
+                c.validate_meal(c.Cart(**cart), active)
+            except Problem as error:
+                conflicts = [
+                    i["name"]
+                    for i in items
+                    if not c.compatible(
+                        i, active.get("diet", "nonveg"), active.get("allergens", [])
+                    )
+                ]
+                reason = (
+                    f"{', '.join(conflicts)} conflicts with your meal preferences."
+                    if conflicts
+                    else str(error)
+                )
+                return dict(
+                    kind="clarify",
+                    text=f"{reason} Your bag is ₹{cart['total']} with an ETA of {cart['eta']} minutes. Which item should I remove or replace?",
+                )
+        if action == "chat" and items and not reasoning.ordinal_indices(t, 3):
+            projected = reasoning.estimate(
+                t, cart, remaining_budget(items, active, self.profile)
+            )
+            if projected:
+                return dict(kind="details", text=projected)
         if action == "chat" and asks_for_summary(t) and not resize:
             lines = ", ".join(f"{i['quantity']} × {i['name']}" for i in items)
             return dict(
                 kind="details",
                 text=(lines or "Your cart is empty") + f". Total ₹{cart['total']}.",
             )
-        if action == "clear" or t in {"clear cart", "empty cart", "clear my cart"}:
+        if action == "clear" or (not changes and reasoning.clear_request(t)):
             await self.call(
                 "add_to_cart",
                 dish_id="",
@@ -514,37 +610,45 @@ class Turn:
         s["fields"] = fields
         amount = portion_count(t)
         offered = s.get("offers", [])
-        selections = re.findall(r"\b(first|second|third|1st|2nd|3rd)\b", t)
+        t = frame.subject
         if (
-            offered
-            and re.search(r"\b(?:together|combined|both)\b", t)
-            and re.search(r"\b(?:cost|price|total|how much)\b", t)
+            items
+            and not resize
+            and re.search(r"\b(?:quantity|count|portions?|servings?)\b", t)
+            and not re.search(r"\d|\bone\b", t)
         ):
-            if len(offered) != 2:
-                return dict(
-                    kind="clarify",
-                    text="Which two options should I total? Choose first, second or third.",
-                )
-            total = sum(i["quantity"] * i["price"] for i in offered)
-            note = (
-                " They come from separate restaurants and need separate orders."
-                if offered[0]["restaurant_id"] != offered[1]["restaurant_id"]
-                else ""
-            )
-            return dict(
-                kind="details",
-                text=f"Both options together cost ₹{total}.{note} Your cart is unchanged.",
-            )
+            return dict(kind="clarify", text="How many portions would you like?")
+        selections = reasoning.ordinal_indices(t, len(offered))
+        decision = (
+            reasoning.compare(t, offered, s.get("focus"))
+            if action == "chat" and offered
+            else None
+        )
         chosen_count = None
-        if len(selections) > 1 and offered:
-            return dict(kind="clarify", text="Which single option should I use first?")
-        if selections and offered:
-            idx = {"first": 0, "second": 1, "third": 2, "1st": 0, "2nd": 1, "3rd": 2}[
-                selections[0]
-            ]
+        if decision:
+            if decision.index is not None:
+                s["focus"] = decision.index
+            else:
+                s.pop("focus", None)
+            if decision.text:
+                return dict(
+                    kind="clarify" if decision.clarify else "details",
+                    text=decision.text,
+                )
+            if decision.index is not None:
+                chosen_count = decision.quantity
+                if chosen_count is not None and not 1 <= chosen_count <= 99:
+                    return dict(
+                        kind="clarify", text="Choose a quantity between 1 and 99."
+                    )
+                dish_id = offered[decision.index]["id"]
+                action = "add"
+        if selections and offered and action == "chat":
+            idx = selections[0]
             if idx >= len(offered):
                 return dict(kind="clarify", text="Which available dish should I add?")
             selected = offered[idx]
+            s["focus"] = idx
             chosen_count = selection_count(t)
             purchase = re.fullmatch(
                 r"(?:(?:please )?(?:add|choose|select|take|order|get me|give me|(?:(?:i|we)(?:'ll| will) )?(?:take|go with|have)|i want) )?"
@@ -552,9 +656,9 @@ class Turn:
                 r"(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one| option| item| dish)?(?: please)?",
                 t,
             )
-            if not purchase or inspection:
+            if not purchase or inspection or cautious:
                 count = chosen_count or 1
-                detail = f"{selected['name']} costs ₹{selected['price'] * count} for {count} portion{'s' if count != 1 else ''}. Estimated delivery is {selected['eta']} minutes."
+                detail = f"{selected['name']} ({selected['veg_type']}) costs ₹{selected['price'] * count} for {count} portion{'s' if count != 1 else ''}. Estimated delivery is {selected['eta']} minutes."
                 return dict(
                     kind="details",
                     text=detail
@@ -570,7 +674,21 @@ class Turn:
             if not items:
                 return dict(kind="clarify", text="Which dish should I check?")
             return dict(kind="details", text=catalog_details(items, t))
+        if (
+            cautious
+            and not resize
+            and re.search(
+                r"\b(?:reorder|same again|repeat my order|remove|delete|replace|swap|add|double|triple|order)\b",
+                t,
+            )
+            and not re.search(r"\b(?:usual|show|find|suggest|recommend|how much)\b", t)
+        ):
+            return dict(
+                kind="clarify",
+                text="I’ve left the cart unchanged. Which dish and quantity should I use?",
+            )
         if re.search(r"\b(?:usual|reorder|same again|repeat my order)\b", t):
+            s.pop("focus", None)
             history = [
                 o
                 for o in c.history(self.uid)
@@ -626,7 +744,7 @@ class Turn:
                     offers=offers,
                     text="Here are different dishes from your last order. Choose one to review it.",
                 )
-            if re.match(r"^(?:what|which|where|remind|tell me)", t):
+            if cautious or re.match(r"^(?:what|which|where|remind|tell me)", t):
                 return dict(
                     kind="details",
                     text="Your last order from "
@@ -757,6 +875,8 @@ class Turn:
                     )
             t = swap_match[2]
         requested = keywords(t)
+        if semantic.family_hint(t) and requested not in semantic.DISH_NAMES:
+            requested = ""
         if requested == "bowl" and re.search(r"\bbowls? of\b", t):
             requested = ""
         parts = re.split(r"\s+or\s+", exclusions(t)[2])
@@ -834,11 +954,44 @@ class Turn:
             )
         inferred = False
         clean = exclusions(t)[2]
+        # Resolve constraints against the last search, not an unrelated menu.
+        prior = s.get("search")
+        if (
+            prior
+            and not (
+                requested
+                or cuisine
+                or swap
+                or named
+                or alternatives
+                or cheaper_unit_price is not None
+            )
+            and not semantic.family_hint(clean)
+            and not semantic.describes_dish(clean)
+            and not re.search(
+                r"\b(?:breakfast|lunch|dinner|snack|search|find|suggest|recommend)\b",
+                clean,
+            )
+            and (
+                changes
+                or money_and_time(t)
+                or re.search(r"\b(?:faster|quicker|mild|spicy)\b", t)
+            )
+        ):
+            requested = prior["query"]
+            cuisine = prior["cuisine"]
+            amount = prior["quantity"]
+            inferred = True
         question = semantic.clarification(t)
         if question:
             return dict(kind="clarify", text=question)
         if not (
-            requested or named or swap or alternatives or cheaper_unit_price is not None
+            inferred
+            or requested
+            or named
+            or swap
+            or alternatives
+            or cheaper_unit_price is not None
         ) and (
             semantic.family_hint(clean)
             or (
@@ -873,7 +1026,8 @@ class Turn:
             # Model output may narrow discovery, never change quantity or commit an order.
             inferred = True
         elif not (
-            requested
+            inferred
+            or requested
             or cuisine
             or swap
             or named
@@ -912,7 +1066,7 @@ class Turn:
         found, places = await self.match_dishes(
             args, alternatives, named, items, s.get("swap")
         )
-        if "cheaper" in t:
+        if "cheaper" in t or "cheapest" in t:
             found.sort(key=lambda i: i["price"])
         if "quick" in t or "fast" in t:
             found.sort(key=lambda i: i["eta"])
@@ -935,6 +1089,7 @@ class Turn:
             if pattern:
                 found.sort(key=lambda i: not re.search(pattern, i["name"], re.I))
         if not found:
+            s.pop("focus", None)
             s["offers"] = []
             if requested and amount > 1 and available is not None:
                 return dict(
@@ -956,6 +1111,8 @@ class Turn:
             if len(offers) == 3:
                 break
         s["offers"] = offers
+        s.pop("focus", None)
+        s["search"] = {"query": requested, "cuisine": cuisine, "quantity": amount}
         wants_add = bool(
             re.search(r"\b(order|get me|add|chahiye|mangao|lao)\b", t)
             or (requested and amount > 1)
@@ -966,7 +1123,13 @@ class Turn:
                 t,
             )
         )
-        if not inferred and not alternatives and not browsing and (swap or wants_add):
+        if (
+            not inferred
+            and not alternatives
+            and not browsing
+            and not cautious
+            and (swap or wants_add)
+        ):
             pick = offers[0]
             await self.call(
                 "add_to_cart",

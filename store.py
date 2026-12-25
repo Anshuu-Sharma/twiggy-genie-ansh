@@ -131,7 +131,9 @@ def meal_rules(db, uid):
     return json.loads(row["rules"]) if row else {}
 
 
-def declare_meal_rules(uid, changes, personal_allergens=(), *, tighten=False):
+def declare_meal_rules(
+    uid, changes, personal_allergens=(), *, tighten=False, resolves_unknown=False
+):
     """Serialize declarations with cart writes and invalidate earlier approvals."""
     with connect(bool(changes)) as db:
         profile_changed = False
@@ -157,8 +159,11 @@ def declare_meal_rules(uid, changes, personal_allergens=(), *, tighten=False):
             if name in changes:
                 combined = set(old.get(name, [])) | set(changes[name])
                 rules[name] = sorted(combined)
-        if changes.get("allergens") and "unspecified ingredient" in rules.get(
-            "unverified", []
+        if (
+            resolves_unknown
+            and changes.get("allergens")
+            and "unspecified ingredient" not in changes.get("unverified", [])
+            and "unspecified ingredient" in rules.get("unverified", [])
         ):
             rules["unverified"] = [
                 v for v in rules["unverified"] if v != "unspecified ingredient"
