@@ -173,3 +173,62 @@ def test_semantic_benchmark_prompts_reach_interpreter():
             family in d["name"].lower() and PLACES[d["restaurant_id"]]["is_open"]
             for d in DISHES.values()
         )
+
+
+@pytest.mark.parametrize(
+    "ingredient,label",
+    [
+        ("almonds", "tree_nut"),
+        ("milk", "dairy"),
+        ("wheat", "gluten"),
+        ("shrimp", "shellfish"),
+        ("soya", "soy"),
+    ],
+)
+@pytest.mark.parametrize(
+    "reaction", ["triggers swelling", "is unsafe for us", "causes an allergic reaction"]
+)
+def test_reaction_is_scoped_to_ingredient(ingredient, label, reaction):
+    known, unknown, _ = exclusions(f"{ingredient} {reaction}. Find dinner")
+    assert known == [label] and not unknown
+
+
+@pytest.mark.parametrize(
+    "request_text",
+    [
+        "do not double it",
+        "I need 3 hours",
+        "add 3 more if delivery is free",
+        "under 4 minutes",
+        "raise it by ₹30",
+        "I only need 2 rupees",
+        "could you show me the price for 3 portions",
+        "yes if it costs 200",
+    ],
+)
+def test_quantity_requires_unconditional_count(request_text):
+    from ordering_language import quantity_edit
+
+    assert quantity_edit(normalize_request(request_text)) is None
+
+
+def test_texture_vs_dish_description():
+    assert semantic.clarification("something crunchy with no oil")
+    assert not semantic.clarification(
+        "crispy parcels filled with spiced garden vegetables"
+    )
+    assert semantic.clarification(
+        "low fat parcels filled with spiced garden vegetables"
+    )
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "vegetarian dinner that arrives in 25 minutes under 500",
+        "show me Chinese food for lunch within 40 mins",
+        "dessert for tonight under 200 rupees",
+    ],
+)
+def test_logistics_are_not_dish_descriptions(phrase):
+    assert not semantic.describes_dish(phrase)

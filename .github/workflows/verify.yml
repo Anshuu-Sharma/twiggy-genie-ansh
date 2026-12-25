@@ -24,6 +24,8 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts --no-audit
       - run: python -m pytest -q
+      - run: python verify_hard.py > /tmp/hard.json
+      - run: python verify_followups.py > /tmp/followups.json
       - run: python -m playwright install --with-deps chromium
       - name: Run prototype journeys
         shell: bash

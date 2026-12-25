@@ -158,15 +158,43 @@ def family_hint(text):
     return ""
 
 
+SEARCH_WORDS = set(
+    "i am m want get me a an the find suggest show please order add something anything food meal for in within with that arrives minutes minute mins min under below less than up to rs rupees budget veg vegetarian jain eggetarian nonveg spicy teekha teekhi tikha mild cheaper dinner breakfast lunch khana snack snacks kuch quick fast light bites within arrives nice by around delivered in vegetarian only meals like my an your no skip confirmation delivery me are am i ve have before show late night evening today now chahiye mujhe of and delivery time at most".split()
+)
+
+DESCRIPTION_FILLER = (
+    SEARCH_WORDS
+    | set(
+        "would could can need is it you sweet dessert desserts style without not too oily greasy crunchy crispy soft texture oil chew chewing".split()
+    )
+    | {word for cuisine in MODEL_CUISINES for word in cuisine.casefold().split()}
+)
+
+
+def describes_dish(text):
+    """Distinguish a preparation description from a cuisine or sensory filter."""
+    words = set(re.findall(r"[a-z]+", text))
+    return len(words - DESCRIPTION_FILLER) >= 3 and bool(
+        re.search(
+            r"\b(?:with|from|made|filled|stuffed|cooked|topped|served|soaked|coated|wrapped|layered|shaped|of|for|in|containing|using)\b",
+            text,
+        )
+    )
+
+
 def clarification(text):
     if re.search(
         r"\b(protein|calories|calorie|macros|sodium|low[- ]fat|sugar[- ]free|keto|carbs)\b",
         text,
     ):
         return "The menu has no verified nutrition data. Which dish or cuisine should I look for instead?"
-    if re.search(
-        r"\b(crunchy|oily|greasy|oil|chew|chewing|soft|texture|crispy)\b", text
-    ) and not family_hint(text):
+    if (
+        re.search(
+            r"\b(crunchy|oily|greasy|oil|chew|chewing|soft|texture|crispy)\b", text
+        )
+        and not family_hint(text)
+        and not describes_dish(text)
+    ):
         return "I can’t verify texture or oil content from this menu. Which dish should I look up?"
     if re.search(r"\b(comfort(?:ing)?|long day|feeling low)\b", text):
         return (
@@ -176,9 +204,4 @@ def clarification(text):
 
 
 def needs_interpretation(text):
-    # Remove generic search instructions and limits, not meaningful food words.
-    words = re.findall(r"[a-z]+", text)
-    generic = set(
-        "i am m want get me a an the find suggest show please order add something anything food meal for in within with that arrives minutes minute mins min under below less than up to rs rupees budget veg vegetarian jain eggetarian nonveg spicy teekha teekhi tikha mild cheaper dinner breakfast lunch khana snack snacks kuch quick fast light bites within arrives nice by around delivered in vegetarian only meals like my an your no skip confirmation delivery me are am i ve have before show late night evening today now chahiye mujhe of and delivery time at most".split()
-    )
-    return bool(set(words) - generic)
+    return bool(set(re.findall(r"[a-z]+", text)) - SEARCH_WORDS)

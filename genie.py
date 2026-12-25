@@ -16,6 +16,7 @@ from ordering_language import (
     normalize_preferences,
     personal_allergens,
     portion_count,
+    quantity_edit,
 )
 from protocol import invoke
 from store import (
@@ -77,6 +78,16 @@ def normalize_request(text):
         lambda m: str(hindi[m[1]] * (100 if m[2] == "sau" else 1000)),
         text,
     )
+    text = re.sub(
+        r"\b(ek|do|teen|chaar|char|paanch|panch|chhe|saat|aath|nau|das)\b(?= kar\b|$)",
+        lambda m: (
+            str(hindi[m[1]])
+            if text[m.end() :].startswith(" kar")
+            or re.search(r"(?:make it|make that|quantity(?: to)?) $", text[: m.start()])
+            else m[1]
+        ),
+        text,
+    )
     text = normalize_numbers(text)
     return re.sub(r"(\d+)\s*(?:rupaye|rupees|rs)?\s*se kam", r"under \1", text)
 
@@ -126,7 +137,7 @@ def guard(fields):
 def referenced_lines(items, reference):
     """Resolve a named edit against the actual cart. Pronouns need one unambiguous line."""
     generic = re.fullmatch(
-        r"(?:it|that|this|the item|the dish|my item|the quantity|that one|this one|one)?",
+        r"(?:it|that|this|the item|the dish|my item|(?:the |my )?(?:quantity|count|same)|that (?:one|1)|this (?:one|1)|one)?",
         reference.strip(),
     )
     if generic:
@@ -263,7 +274,11 @@ class Turn:
         if action == "reset":
             s.clear()
             return dict(kind="reset", text="")
+        resize = quantity_edit(t) if action == "chat" else None
         changes = constraints(t, {}) if action == "chat" else {}
+        # "Up to" in a complete count instruction specifies portions, not rupees.
+        if resize and re.search(r"\bup to \d", t):
+            changes.pop("max_price", None)
         changes = {
             k: v
             for k, v in changes.items()
@@ -573,26 +588,30 @@ class Turn:
             r"(?:remove|delete)\s+(.+?)(?: from (?:my |the )?(?:cart|bag))?", t
         )
         hindi_remove = re.fullmatch(r"(.+?)\s+hata do", t)
-        resize = re.fullmatch(
-            r"(?:please )?(?:make (?:it|that)|(?:set )?(?:the )?quantity(?: to)?)\s+(\d+|one|two|three|do|teen)(?: please)?",
-            t,
-        )
-        double = re.fullmatch(r"double (.+)", t)
-        if remove_match or hindi_remove or resize or double or t == "do kar":
-            remove = bool(remove_match or hindi_remove)
-            ref = remove_match or hindi_remove or double
-            matches = referenced_lines(items, ref[1]) if ref else items
+        if remove_match or hindi_remove or resize:
+            remove = resize is None
+            ref = (remove_match or hindi_remove) if remove else None
+            matches = referenced_lines(items, ref[1] if ref else resize[2])
             if len(matches) != 1:
                 return dict(kind="clarify", text="Which dish should I change?")
             if resize:
-                word = resize[1]
-                amount = (
-                    int(word)
-                    if word.isdigit()
-                    else {"one": 1, "two": 2, "three": 3, "do": 2, "teen": 3}[word]
-                )
-            elif double:
-                amount = matches[0]["quantity"] * 2
+                op, count, _ = resize
+                current = matches[0]["quantity"]
+                if not count:
+                    return dict(
+                        kind="clarify", text="Choose a quantity between 1 and 99."
+                    )
+                if op == "divide" and current % count:
+                    return dict(
+                        kind="clarify", text="How many whole portions would you like?"
+                    )
+                amount = {
+                    "set": count,
+                    "add": current + count,
+                    "subtract": current - count,
+                    "multiply": current * count,
+                    "divide": current // count,
+                }[op]
             if not 1 <= amount <= 99:
                 return dict(kind="clarify", text="Choose a quantity between 1 and 99.")
             await self.call(
@@ -691,15 +710,18 @@ class Turn:
         if named:
             requested = named[1]
         inferred = False
+        clean = exclusions(t)[2]
         question = semantic.clarification(t)
         if question:
             return dict(kind="clarify", text=question)
-        clean = exclusions(t)[2]
         if not (
             requested or named or swap or alternatives or cheaper_unit_price is not None
         ) and (
             semantic.family_hint(clean)
-            or (not cuisine and semantic.needs_interpretation(clean))
+            or (
+                semantic.needs_interpretation(clean)
+                and (not cuisine or semantic.describes_dish(clean))
+            )
         ):
             proposal = await semantic.interpret(t, self.usage)
             if not proposal.get("query") and not proposal.get("cuisine"):

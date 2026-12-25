@@ -123,14 +123,24 @@ INGREDIENT = re.compile(
     + r")\b"
 )
 PREFIX = re.compile(
-    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|leave out|omit|(?:doesn't|does not|shouldn't|should not|must not) (?:contain|include|have)|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
+    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|stay away from|steer clear of|leave out|omit|(?:doesn't|does not|shouldn't|should not|must not) (?:contain|include|have)|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
     re.I,
 )
 END = re.compile(
     r"[.;!?]|\b(?:so|but|under|below|within|because|budget|please|today|tonight|this time|for this meal|less than|that arrives|(?:and\s+)?(?:i(?:'m)?|order|find|show|suggest|give|get|add|deliver|make|looking)\b|in (?:my|the|this|any) (?:food|meal|dish|order)|for (?:me|my|lunch|dinner|breakfast))\b"
 )
+# Scope reactions to the ingredient clause, and keep unknown triggers unverified.
+REACTION = (
+    r"(?:give|cause|trigger|induce)s?(?: me| us)? (?:an? )?"
+    r"(?:hives|rash(?:es)?|swelling|anaphylaxis|allergic reactions?|breathing problems)"
+    r"|(?:is|are) (?:very |extremely )?(?:dangerous|unsafe|life[- ]threatening|deadly|harmful)"
+    r"(?: for (?:me|us))?"
+)
 SUFFIX = re.compile(
-    r"\b([\w-]+(?:[ -]nuts?)?)\s*[- ](?:free|allerg(?:y|ies)|intoleran(?:t|ce)|sensitivity|nahi|(?:makes?|gets?) me sick|(?:is|are) (?:forbidden|off[- ]limits|a no[- ]go))\b"
+    r"\b([\w-]+(?:[ -]nuts?)?)\s*[- ](?:free|allerg(?:y|ies)|intoleran(?:t|ce)|sensitivity|nahi"
+    r"|(?:makes?|gets?) me sick|(?:is|are) (?:forbidden|off[- ]limits|a no[- ]go)|"
+    + REACTION
+    + r")\b"
 )
 UNSPECIFIED = re.compile(
     r"\b(?:have|has|severe|food|my|an?)\s+(?:food\s+)?allerg(?:y|ies)\b"
@@ -257,3 +267,81 @@ def normalize_preferences(text):
         "",
         text,
     )
+
+
+def quantity_edit(text):
+    """Parse a complete cart instruction. Never treat a price or ETA as a count."""
+    text = re.sub(
+        r"^(?:(?:actually|please|yes|haan|okay|ok|but|and|(?:can|could|would|will) (?:you|we|i)|let's|let us)[, ]+)+",
+        "",
+        text,
+    )
+    text = re.sub(r"(?:[, ]+(?:instead|please|now|thanks))+$", "", text)
+    text = re.sub(r"\b(?:a pair|a couple)\b", "2", text)
+    text = re.sub(r"\b(?:(?:a )?single|one)\b", "1", text)
+    text = re.sub(r"\bi (?:just |only )?(?:need|want|would like)\b", "i need", text)
+    text = re.sub(r"\b(?:just|only) (?=\d)", "", text)
+    unit = r"(?:portions?|servings?|plates?|pieces?|items?|units?)"
+    units = rf"(?: {unit})?"
+    # Normalize auxiliary verbs only when the rest is a quantity instruction.
+    text = re.sub(
+        r"^(?:get|give me|have|add|i need) (?=another |additional |extra )", "", text
+    )
+    text = re.sub(
+        r"^(?:do|have|get|go with) (?=\d+ (?:in total|total|altogether))", "", text
+    )
+    number = r"(\d{1,4})"
+    # Edits consume the full utterance. Never discard a condition or negation.
+    for op, pattern in [
+        ("add", rf"(?:another|additional|extra) {number}{units}(?: of (.+))?"),
+        (
+            "subtract",
+            rf"(?:take away|take off|subtract|remove) {number}{units}(?: from (.+))?",
+        ),
+        ("set", rf"{number} {unit}"),
+        (
+            "add",
+            rf"(?:add |i need |give me )?{number} (?:more|extra|additional){units}(?: of (.+))?",
+        ),
+        ("subtract", rf"{number} (?:less|fewer){units}(?: of (.+))?"),
+        (
+            "subtract",
+            rf"(?:take|remove|subtract) {number}{units} (?:off|from)(?: (.+))?",
+        ),
+        (
+            "set",
+            rf"(?:i need|make (?:it|that|this)(?: to)?|(?:change |set |update )?(?:(?:the|my) )?(?:quantity|count)(?: to)?) {number}{units}(?: in total| total| altogether)?",
+        ),
+        ("set", rf"{number}{units} (?:in total|total|altogether|kar(?: do| dena)?)"),
+    ]:
+        m = re.fullmatch(pattern, text)
+        if m:
+            return op, int(m[1]), (m[2] or "") if m.lastindex == 2 else ""
+
+    # Direction and preposition are independent: raising TO 4 differs from BY 4.
+    m = re.fullmatch(
+        r"(increase|decrease|reduce|raise|lower|change|set|update|bring|bump|take|cut|drop|move|push|turn|scale)"
+        r"(?: (.+?))?(?: (up|down))? (by|to) " + number + units,
+        text,
+    )
+    if m:
+        verb, ref, direction, prep, count = m.groups()
+        ref = re.sub(r"^(?:the )?quantity of ", "", ref or "")
+        if prep == "to":
+            return "set", int(count), ref
+        if direction is None:
+            if verb in {"increase", "raise", "bump"}:
+                direction = "up"
+            elif verb in {"decrease", "reduce", "lower", "cut", "drop"}:
+                direction = "down"
+            else:
+                return None
+        return ("add" if direction == "up" else "subtract"), int(count), ref
+    m = re.fullmatch(r"(double|triple|halve) (.+)", text)
+    if m:
+        return (
+            ("divide" if m[1] == "halve" else "multiply"),
+            (3 if m[1] == "triple" else 2),
+            m[2],
+        )
+    return None

@@ -593,3 +593,35 @@ def test_local_dish_hint_does_not_count_as_model_match(signed_http, monkeypatch)
         assert result["usage"]["attempts"] == 1
         assert result["offers"] and not result["model"]
         assert not result["cart"]["items"]
+
+
+def test_named_delta_then_stale_approval(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0001", quantity=2)
+    c.edit(uid, "D0005")
+    with signed_http(token) as client:
+        old = c.preview(uid)
+        result = chat_result(client, message="Could you increase the dosa by three?")
+        assert result["kind"] == "preview"
+        assert {i["id"]: i["quantity"] for i in result["cart"]["items"]} == {
+            "D0001": 5,
+            "D0005": 1,
+        }
+        with pytest.raises(store.Problem):
+            c.place(uid, old.confirmation_id)
+        ambiguous = chat_result(client, message="one more please")
+        assert ambiguous["kind"] == "clarify" and ambiguous["cart"] == result["cart"]
+        assert not c.history(uid)
+
+
+@pytest.mark.parametrize(
+    "phrase",
+    ["double it", "increase that by 3", "raise it to 5", "make it zero", "halve it"],
+)
+def test_unavailable_quantity_leaves_cart_intact(signed_http, phrase):
+    uid, token = account(budget=1100)
+    before = c.edit(uid, "D0001", quantity=3)
+    with signed_http(token) as client:
+        r = chat_result(client, message=phrase)
+        assert r["kind"] in {"error", "clarify", "unavailable"}
+        assert c.view(uid) == before and not c.history(uid)

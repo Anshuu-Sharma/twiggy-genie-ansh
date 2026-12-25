@@ -105,7 +105,18 @@ For voice, dictate into the composer or choose **Account → Transcribe a voice 
 
 The separate [extended suite](verify_extended.py) passed 110/110 journeys. It covers 20 exclusion phrases, 15 city and diet combinations, 15 budget boundaries, 15 quantity edits, 10 checks of five restaurants with injected descriptions, 10 approval flows, 10 Hinglish requests, five mild requests, five alternative searches and five cross-client checks. These are parameterized checks, not 110 distinct prompts. See the [per-case results](extended-local.json). Neither suite predicts the hidden score.
 
-All 89 Python tests passed. The [offline description checks](semantic-local.json) passed 15/15. The independent MCP, safety, group, browser, accessibility and interrupted checkout journeys also passed locally. The PostgreSQL adapter was exercised against PGlite over a local socket with pooling enabled. The local server used Gemini 3.1 Flash-Lite for [15/15 standard descriptions and 5/5 additional descriptions](semantic-gemini.json). The report summary covers the standard run. The separate extra_results cover five more dish families without local keyword or preparation matches. Both runs required matching offers, an empty bag and no orders. A synthetic WAV passed live transcription through the browser to catalog results. Production latency and availability still require a deployment check.
+All 122 Python tests passed on 25 December. The [offline description checks](semantic-local.json) passed 15/15. The independent MCP, safety, group, browser, accessibility and interrupted checkout journeys also passed locally. The PostgreSQL adapter was exercised against PGlite over a local socket with pooling enabled. The local server used Gemini 3.1 Flash-Lite for [15/15 standard descriptions and 5/5 additional descriptions](semantic-gemini.json). The report summary covers the standard run. The separate extra_results cover five more dish families without local keyword or preparation matches. Both runs required matching offers, an empty bag and no orders. A synthetic WAV passed live transcription through the browser to catalog results. Production latency and availability still require a deployment check.
+
+**Challenge runs, 25 December 2026.** Each scenario has equal weight within its suite. The independent sets were written before their first runs and became regression cases after review.
+
+| Suite | First attempt | After fixes |
+| --- | ---: | ---: |
+| [Chat and MCP](verify_hard.py) | 72/82 | 82/82 |
+| [Indirect descriptions with Gemini](verify_hard.py) | 4/8 | 8/8 |
+| [Independent set 1](verify_followups.py) | 20/25 | 25/25 |
+| [Independent set 2](verify_followups.py) | 15/20 | 20/20 |
+
+The initial misses included allergy restrictions lost between chat and MCP, unsupported quantity edits and overly broad cuisine searches. The independent sets also checked conditional approvals, multi-item ambiguity, stale approvals and high-value checkout. Rerun the offline cases with `python verify_hard.py` and `python verify_followups.py`. Each creates a temporary database. For the eight live cases, start a Gemini-enabled test server on localhost port 8774 and run `python verify_hard.py --live`. That run consumes provider quota.
 
 **Earlier production build, 24 December 2026.** Each of the 40 published cases ran as a fresh account against the public Vercel URL. The samples contain 13 distinct request texts across different profiles. A pass can be a completed order, the expected clarification or refusal, a high-value prompt, or an unavailable result checked against the catalog. The organizer's 15 hidden tasks are a separate evaluation.
 
