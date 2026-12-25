@@ -394,6 +394,14 @@ def edit(
         return result
 
 
+def withdraw(uid, confirmation_id):
+    """A declined chat review must also stop working through MCP."""
+    with connect(True) as db:
+        db.execute(
+            "UPDATE quotes SET expires=0 WHERE owner=? AND id=?", (uid, confirmation_id)
+        )
+
+
 def preview(uid):
     with connect(True) as db:
         u = user(db, uid)

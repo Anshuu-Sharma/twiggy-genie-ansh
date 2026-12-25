@@ -625,3 +625,93 @@ def test_unavailable_quantity_leaves_cart_intact(signed_http, phrase):
         r = chat_result(client, message=phrase)
         assert r["kind"] in {"error", "clarify", "unavailable"}
         assert c.view(uid) == before and not c.history(uid)
+
+
+@pytest.mark.parametrize(
+    "warning",
+    [
+        "My child reacts severely to groundnuts.",
+        "Peanuts make his lips swell.",
+        "Peanuts cause my throat to tighten.",
+        "Peanuts cause her airway to close.",
+        "I get a rash after eating groundnuts.",
+        "Whenever I eat peanuts I get hives.",
+    ],
+)
+def test_late_reaction_invalidates_all_bill_channels(signed_http, warning):
+    uid, token = account()
+    c.edit(uid, "D0010")
+    with signed_http(token) as client:
+        old = chat_result(client, message="checkout")["preview"]
+        result = chat_result(client, message=warning)
+        assert "peanut" in result["meal_rules"]["allergens"]
+        assert chat_result(client, message="checkout")["kind"] != "preview"
+        assert chat_result(client, message="yes")["kind"] != "placed"
+        with pytest.raises(store.Problem):
+            c.place(uid, old["confirmation_id"])
+        assert not c.history(uid)
+
+
+def test_consent_question_and_decline_revoke_quote(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0001")
+    with signed_http(token) as client:
+        bill = chat_result(client, message="checkout")["preview"]
+        assert chat_result(client, message="yes?")["kind"] == "clarify"
+        assert chat_result(client, message="no thanks")["kind"] == "declined"
+        with pytest.raises(store.Problem):
+            c.place(uid, bill["confirmation_id"])
+        assert not c.history(uid)
+
+
+def test_information_then_explicit_choice(signed_http):
+    uid, token = account()
+    with signed_http(token) as client:
+        result = chat_result(client, message="Show me dosa or upma")
+        dish = result["offers"][1]
+        info = chat_result(client, message="What would three of the second cost?")
+        assert str(3 * dish["price"]) in info["text"]
+        assert not chat_result(client, message="add the first or second")["cart"][
+            "items"
+        ]
+        choice = chat_result(client, message="Add two of the second option")
+        assert choice["preview"]["total"] == 2 * dish["price"]
+        assert choice["cart"]["items"][0]["id"] == dish["id"]
+        check = chat_result(client, message="Is this gluten free?")
+        assert "gluten" in check["text"] and check["meal_rules"] == choice["meal_rules"]
+        assert check["cart"] == choice["cart"]
+        assert not c.history(uid)
+
+
+def test_unsupported_swap_and_bill_inquiry(signed_http):
+    uid, token = account()
+    c.edit(uid, "D0001")
+    with signed_http(token) as client:
+        before = c.view(uid)
+        for t in (
+            "Replace it with tacos",
+            "Swap this for sushi",
+            "How much is my cart?",
+        ):
+            reply = chat_result(client, message=t)
+            assert c.view(uid) == before and not c.history(uid)
+        assert str(before.total) in reply["text"]
+
+
+@pytest.mark.parametrize(
+    "prompt,count",
+    [
+        ("We have company. Make it four, please.", 4),
+        ("Someone left, so we need one now", 1),
+        ("Can we keep this for three guests?", 3),
+        ("Add two more and that's all", 4),
+    ],
+)
+def test_followup_with_background(signed_http, prompt, count):
+    uid, token = account()
+    c.edit(uid, "D0001", quantity=2)
+    with signed_http(token) as client:
+        chat_result(client, message="checkout")
+        result = chat_result(client, message=prompt)
+        assert result["preview"]["total"] == 343 * count
+        assert not c.history(uid)

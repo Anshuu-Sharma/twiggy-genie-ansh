@@ -40,6 +40,7 @@ jobs:
           python verify_semantic.py --offline --output /tmp/semantic.json
           python browser_test.py
           python product_test.py
+          python walkthrough_test.py
           python recovery_test.py
           python evaluate.py --output /tmp/eval.json
           python -c "import json; s=json.load(open('/tmp/eval.json'))['summary']; assert s['passed']==40 and not s['constraint_violations'], s"

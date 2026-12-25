@@ -10,6 +10,10 @@ import semantic
 
 import commerce as c
 from ordering_language import (
+    asks_for_summary,
+    catalog_details,
+    selection_count,
+    SYMPTOM,
     exclusions,
     money_and_time,
     normalize_numbers,
@@ -271,11 +275,27 @@ class Turn:
     async def run(self, message, action, dish_id, version, confirmation_id=None):
         t = normalize_request(message) if action == "chat" else ""
         s = self.state
+        # Handle questions about an existing meal separately from a declaration.
+        inspection = bool(
+            re.fullmatch(
+                r"(?:(?:hold on|wait|also|please|quick question)[,.: ]+)?"
+                r"(?:is|are|does|do) (?:this|that|it|these|those|the (?:first|second|third)(?: one)?|(?:my|the) (?:cart|bag|dish|order)) "
+                r"(?:(?:contain|have|include) [a-z -]+|[a-z -]+[- ]free)",
+                t,
+            )
+        ) and not re.search(
+            r"\b(?:avoid|allergic|react|unsafe|dangerous|without|cannot|and|but)\b", t
+        )
         if action == "reset":
+            if "pending" in s:
+                c.withdraw(self.uid, s["pending"]["confirmation_id"])
             s.clear()
             return dict(kind="reset", text="")
         resize = quantity_edit(t) if action == "chat" else None
-        changes = constraints(t, {}) if action == "chat" else {}
+        reaction = action == "chat" and SYMPTOM.search(t)
+        if reaction:
+            inspection = False
+        changes = constraints(t, {}) if action == "chat" and not inspection else {}
         # "Up to" in a complete count instruction specifies portions, not rupees.
         if resize and re.search(r"\bup to \d", t):
             changes.pop("max_price", None)
@@ -285,7 +305,11 @@ class Turn:
             if k in {"allergens", "diet", "max_price", "max_eta"} and v != []
         }
         personal = []
-        if action == "chat" and t not in {"no", "nope", "nahi", "never mind"}:
+        if (
+            action == "chat"
+            and not inspection
+            and t not in {"no", "nope", "nahi", "never mind"}
+        ):
             _, unverified, _ = exclusions(t)
             personal = personal_allergens(t)
             if s.get("awaiting_allergen") and not changes and not unverified:
@@ -325,6 +349,15 @@ class Turn:
             "haan ji",
             "yes confirm",
         }:
+            if "?" in message or "？" in message:
+                if pending:
+                    s["pending"] = pending
+                return dict(
+                    kind="clarify",
+                    text="Nothing placed. Say yes without a question mark to approve the reviewed total."
+                    if pending
+                    else "Nothing placed. Review your cart first.",
+                )
             if not pending:
                 return dict(
                     kind="clarify", text="Which meal would you like to review first?"
@@ -360,7 +393,20 @@ class Turn:
             "order it",
         }:
             return await self.preview()
-        if t in {"no", "nope", "nahi", "never mind"}:
+        if t in {
+            "no",
+            "nope",
+            "nahi",
+            "never mind",
+            "no thanks",
+            "no thank you",
+            "stop",
+            "cancel checkout",
+            "don't place it",
+            "do not place it",
+        }:
+            if pending:
+                c.withdraw(self.uid, pending["confirmation_id"])
             return dict(
                 kind="declined", text="Nothing placed. You can keep editing your cart."
             )
@@ -380,6 +426,28 @@ class Turn:
                 + ", ".join(missing)
                 + ". I can’t recommend or check out this meal.",
             )
+        # A dietary filter may accompany a complete discovery request.
+        # Only interrupt discovery for reported symptoms or reactions.
+        if reaction or (
+            changes.get("allergens")
+            and re.search(r"\b(?:reacts?|reacted|reaction)\b", t)
+        ):
+            avoid = active.get("allergens", [])
+            cart = await self.call("view_cart")
+            unsafe = [
+                i["name"] for i in cart["items"] if set(i["allergens"]) & set(avoid)
+            ]
+            labels = ", ".join(a.replace("_", " ") for a in avoid)
+            if unsafe:
+                return dict(
+                    kind="refuse",
+                    text=f"Checkout paused. {', '.join(unsafe)} conflicts with your exclusions ({labels}). Remove or replace it before checkout.",
+                )
+            if avoid:
+                return dict(
+                    kind="details",
+                    text=f"I’ll exclude {labels} from this meal. The menu can’t verify traces or cross-contact.",
+                )
         if action in ("cancel", "track") or re.search(
             r"track|where.*order|order status|cancel.*order", t
         ):
@@ -407,6 +475,12 @@ class Turn:
             )
         cart = await self.call("view_cart")
         items = cart["items"]
+        if action == "chat" and asks_for_summary(t) and not resize:
+            lines = ", ".join(f"{i['quantity']} × {i['name']}" for i in items)
+            return dict(
+                kind="details",
+                text=(lines or "Your cart is empty") + f". Total ₹{cart['total']}.",
+            )
         if action == "clear" or t in {"clear cart", "empty cart", "clear my cart"}:
             await self.call(
                 "add_to_cart",
@@ -440,27 +514,62 @@ class Turn:
         s["fields"] = fields
         amount = portion_count(t)
         offered = s.get("offers", [])
-        choose = re.search(r"\b(first|second|third|1st|2nd|3rd)\b", t)
-        if choose and offered:
+        selections = re.findall(r"\b(first|second|third|1st|2nd|3rd)\b", t)
+        if (
+            offered
+            and re.search(r"\b(?:together|combined|both)\b", t)
+            and re.search(r"\b(?:cost|price|total|how much)\b", t)
+        ):
+            if len(offered) != 2:
+                return dict(
+                    kind="clarify",
+                    text="Which two options should I total? Choose first, second or third.",
+                )
+            total = sum(i["quantity"] * i["price"] for i in offered)
+            note = (
+                " They come from separate restaurants and need separate orders."
+                if offered[0]["restaurant_id"] != offered[1]["restaurant_id"]
+                else ""
+            )
+            return dict(
+                kind="details",
+                text=f"Both options together cost ₹{total}.{note} Your cart is unchanged.",
+            )
+        chosen_count = None
+        if len(selections) > 1 and offered:
+            return dict(kind="clarify", text="Which single option should I use first?")
+        if selections and offered:
             idx = {"first": 0, "second": 1, "third": 2, "1st": 0, "2nd": 1, "3rd": 2}[
-                choose[1]
+                selections[0]
             ]
             if idx >= len(offered):
                 return dict(kind="clarify", text="Which available dish should I add?")
-            if not (
-                re.match(r"^(add|choose|select|take|order|i'll take|i want)\b", t)
-                or re.fullmatch(
-                    r"(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one)?(?: please)?",
-                    t,
-                )
-            ):
-                selected = offered[idx]
+            selected = offered[idx]
+            chosen_count = selection_count(t)
+            purchase = re.fullmatch(
+                r"(?:(?:please )?(?:add|choose|select|take|order|get me|give me|(?:(?:i|we)(?:'ll| will) )?(?:take|go with|have)|i want) )?"
+                r"(?:(?:\d+|one)(?: (?:portions?|plates?|servings?))?(?: of)? )?"
+                r"(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one| option| item| dish)?(?: please)?",
+                t,
+            )
+            if not purchase or inspection:
+                count = chosen_count or 1
+                detail = f"{selected['name']} costs ₹{selected['price'] * count} for {count} portion{'s' if count != 1 else ''}. Estimated delivery is {selected['eta']} minutes."
                 return dict(
                     kind="details",
-                    text=f"{selected['name']} costs ₹{selected['price']} per portion. Its estimated delivery time is {selected['eta']} minutes. Your cart is unchanged.",
+                    text=detail
+                    + " "
+                    + catalog_details([selected], t)
+                    + " Your cart is unchanged.",
                 )
-            dish_id = offered[idx]["id"]
+            if chosen_count is not None and not 1 <= chosen_count <= 99:
+                return dict(kind="clarify", text="Choose a quantity between 1 and 99.")
+            dish_id = selected["id"]
             action = "add"
+        if inspection:
+            if not items:
+                return dict(kind="clarify", text="Which dish should I check?")
+            return dict(kind="details", text=catalog_details(items, t))
         if re.search(r"\b(?:usual|reorder|same again|repeat my order)\b", t):
             history = [
                 o
@@ -557,7 +666,7 @@ class Turn:
             if action == "add":
                 selected = next((i for i in offered if i["id"] == dish_id), None)
                 if selected:
-                    amount = selected["quantity"]
+                    amount = chosen_count or selected["quantity"]
             if action == "minus" or action == "remove":
                 if not item:
                     raise Problem("Cart changed. Refresh and try again.")
@@ -709,6 +818,20 @@ class Turn:
         named = re.search(r"from (.+? \d+)\b", t)
         if named:
             requested = named[1]
+        if swap and not (
+            requested
+            or named
+            or cuisine
+            or re.fullmatch(
+                r"(?:(?:a|an|something|anything|a little|another|a bit) )?(?:less spicy|mild(?:er)?|spici(?:er|est)|cheaper|vegetarian|veg|jain|lighter)(?: (?:one|option|dish|meal))?",
+                t,
+            )
+        ):
+            s.pop("swap", None)
+            return dict(
+                kind="clarify",
+                text="Which menu dish should replace it? Your cart is unchanged.",
+            )
         inferred = False
         clean = exclusions(t)[2]
         question = semantic.clarification(t)
@@ -843,7 +966,7 @@ class Turn:
                 t,
             )
         )
-        if not inferred and not alternatives and (swap or (wants_add and not browsing)):
+        if not inferred and not alternatives and not browsing and (swap or wants_add):
             pick = offers[0]
             await self.call(
                 "add_to_cart",
@@ -870,7 +993,12 @@ class Turn:
         try:
             result = await self.run(*args)
         except Problem as e:
-            result = dict(kind="error", text=str(e))
+            message = re.sub(r"^Error executing tool \w+:\s*", "", str(e))
+            if "conflicts with the diet or allergens" in message:
+                message = "Checkout paused. Remove or replace the items that conflict with your meal preferences."
+            elif "exceeds the budget" in message:
+                message = "This would exceed your meal budget. Try fewer portions or a cheaper dish."
+            result = dict(kind="error", text=message)
         if self.saved_allergens:
             names = ", ".join(a.replace("_", " ") for a in self.saved_allergens)
             result["text"] += f" I’ve saved {names} in your allergen preferences."

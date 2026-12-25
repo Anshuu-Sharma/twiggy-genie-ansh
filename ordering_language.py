@@ -123,7 +123,7 @@ INGREDIENT = re.compile(
     + r")\b"
 )
 PREFIX = re.compile(
-    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|stay away from|steer clear of|leave out|omit|(?:doesn't|does not|shouldn't|should not|must not) (?:contain|include|have)|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
+    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react(?:s|ed)?(?: badly| severely| strongly)?|(?:have|has) (?:a |an )?(?:bad |severe |allergic )?reaction) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|stay away from|steer clear of|leave out|omit|(?:doesn't|does not|shouldn't|should not|must not) (?:contain|include|have)|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
     re.I,
 )
 END = re.compile(
@@ -131,7 +131,8 @@ END = re.compile(
 )
 # Scope reactions to the ingredient clause, and keep unknown triggers unverified.
 REACTION = (
-    r"(?:give|cause|trigger|induce)s?(?: me| us)? (?:an? )?"
+    r"(?:make|cause)s? (?:my|our|his|her|their) (?:throat|tongue|lips?|face|airway) (?:to )?(?:close|swell|tighten)(?: up)?"
+    r"|(?:give|cause|trigger|induce)s?(?: me| us)? (?:an? )?"
     r"(?:hives|rash(?:es)?|swelling|anaphylaxis|allergic reactions?|breathing problems)"
     r"|(?:is|are) (?:very |extremely )?(?:dangerous|unsafe|life[- ]threatening|deadly|harmful)"
     r"(?: for (?:me|us))?"
@@ -144,6 +145,16 @@ SUFFIX = re.compile(
 )
 UNSPECIFIED = re.compile(
     r"\b(?:have|has|severe|food|my|an?)\s+(?:food\s+)?allerg(?:y|ies)\b"
+)
+
+
+# Catch reactions whether the food appears before or after the symptom.
+# Never infer a specific ingredient from the current cart or dining history.
+SYMPTOM = re.compile(
+    r"\b(?:hives|rash(?:es)?|anaphylaxis|anaphylactic|allergic reaction|"
+    r"(?:difficulty|trouble|problems?) breathing|(?:can't|cannot) breathe|"
+    r"(?:throat|tongue|lips?|face|airway) (?:to )?(?:clos\w+|swell\w*|tighten\w*)|"
+    r"swelling|wheezing)\b"
 )
 
 
@@ -206,6 +217,17 @@ def exclusions(text):
         else:
             record(term)
         spans.append((start, m.end()))
+    for clause in re.finditer(r"[^.;!?]+", text):
+        if not SYMPTOM.search(clause[0]):
+            continue
+        triggers = list(INGREDIENT.finditer(clause[0]))
+        for trigger in triggers:
+            record(trigger[0])
+        if not triggers and not any(
+            clause.start() <= a < clause.end() for a, b in spans
+        ):
+            unknown.add("unspecified ingredient")
+        spans.append(clause.span())
     if not spans and UNSPECIFIED.search(text):
         unknown.add("unspecified ingredient")
     clean = list(text)
@@ -244,6 +266,12 @@ MILD = re.compile(
 
 def normalize_preferences(text):
     text = text.replace("’", "'")
+    # A request to keep the bag intact is not an ingredient exclusion.
+    text = re.sub(
+        r"\bwithout (?:changing|editing|modifying|touching|updating|altering) (?:my |the )?(?:bag|cart|order)\b",
+        "just browsing",
+        text,
+    )
     # Keep the exclusion in "no spicy food or peanuts" after extracting heat.
     text = MILD.sub(
         lambda m: (
@@ -271,6 +299,26 @@ def normalize_preferences(text):
 
 def quantity_edit(text):
     """Parse a complete cart instruction. Never treat a price or ETA as a count."""
+    # A contextual preamble may precede a standalone instruction. Do not
+    # strip conditions, negation or another cart action from the same turn.
+    if re.search(
+        r"\b(?:if|unless|provided|would cost|don't|not|never|might|maybe|suppose|imagine|what if)\b",
+        text,
+    ):
+        return None
+    clauses = re.split(r"(?:[.;!]\s+|,\s*(?:so|therefore|now)\s+)", text)
+    if len(clauses) > 1:
+        if re.search(
+            r"\b(?:add|remove|swap|order|replace|double|make|change|set|cancel|confirm|yes|wait)\b",
+            " ".join(clauses[:-1]),
+        ):
+            return None
+        text = clauses[-1]
+    text = re.sub(
+        r"\s+(?:and |but )?(?:nothing (?:else|more)|that's (?:all|it)|that is all)$",
+        "",
+        text,
+    )
     text = re.sub(
         r"^(?:(?:actually|please|yes|haan|okay|ok|but|and|(?:can|could|would|will) (?:you|we|i)|let's|let us)[, ]+)+",
         "",
@@ -279,7 +327,9 @@ def quantity_edit(text):
     text = re.sub(r"(?:[, ]+(?:instead|please|now|thanks))+$", "", text)
     text = re.sub(r"\b(?:a pair|a couple)\b", "2", text)
     text = re.sub(r"\b(?:(?:a )?single|one)\b", "1", text)
-    text = re.sub(r"\bi (?:just |only )?(?:need|want|would like)\b", "i need", text)
+    text = re.sub(
+        r"\b(?:i|we) (?:just |only )?(?:need|want|would like)\b", "i need", text
+    )
     text = re.sub(r"\b(?:just|only) (?=\d)", "", text)
     unit = r"(?:portions?|servings?|plates?|pieces?|items?|units?)"
     units = rf"(?: {unit})?"
@@ -291,6 +341,14 @@ def quantity_edit(text):
         r"^(?:do|have|get|go with) (?=\d+ (?:in total|total|altogether))", "", text
     )
     number = r"(\d{1,4})"
+    same = re.fullmatch(
+        r"(?:keep|make|have|get|do) (?:the )?(?:same(?: thing| order| dish)?|this|that|it)(?: but)? for "
+        + number
+        + r" (?:people|persons?|guests?|of us)",
+        text,
+    )
+    if same:
+        return "set", int(same[1]), ""
     # Edits consume the full utterance. Never discard a condition or negation.
     for op, pattern in [
         ("add", rf"(?:another|additional|extra) {number}{units}(?: of (.+))?"),
@@ -345,3 +403,41 @@ def quantity_edit(text):
             m[2],
         )
     return None
+
+
+def selection_count(text):
+    """Explicit counts override the count that came with a suggestion."""
+    clean = PRICE.sub(" ", SUFFIX_PRICE.sub(" ", ETA.sub(" ", text)))
+    match = re.search(
+        r"\b(?:add|order|get|take|want|choose|for|select|give me)\s+(\d{1,4}|one)\b"
+        r"|\b(\d{1,4}|one)\s+(?:portions?|servings?|plates?|of)\b",
+        clean,
+    )
+    if match:
+        count = match[1] or match[2]
+        return 1 if count == "one" else int(count)
+    return None
+
+
+def asks_for_summary(text):
+    return bool(
+        re.search(
+            r"\b(?:what(?:'s| is) (?:in |inside )?(?:my |the )?(?:bag|cart|bill|total)|"
+            r"(?:show|tell|read|check|see|view|give|calculate|how much|what would|what does)\b.*"
+            r"\b(?:cart|bag|bill|subtotal|total|breakdown)|(?:current |my |the )?(?:bill|subtotal|total)(?: please)?)$",
+            text,
+        )
+    ) and not re.search(r"\b(?:change|make|set|add|order|increase|reduce)\b", text)
+
+
+def catalog_details(items, text):
+    """Describe only reported ingredients, without making allergy guarantees."""
+    labels = sorted({a.replace("_", " ") for i in items for a in i["allergens"]})
+    mentioned = sorted({m[0] for m in INGREDIENT.finditer(text)})
+    prefix = "Regarding " + ", ".join(mentioned) + ": " if mentioned else ""
+    return (
+        prefix
+        + "Listed allergens: "
+        + (", ".join(labels) or "none")
+        + ". The menu cannot verify traces or cross-contact."
+    )
