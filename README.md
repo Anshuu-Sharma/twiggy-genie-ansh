@@ -133,14 +133,14 @@ The initial misses included allergy restrictions lost between chat and MCP, unsu
 
 **Live checks on bd52b72.** A separate reviewer froze eight new conversations before this release. All eight passed all 24 checks on first exposure. The previous 15 conversations passed 12/15 on the first production replay. Two timeouts and one interrupted response passed on individual retries. The direct MCP suite passed 14/15 on its first live run. A read failed after one simulated placement, and the scenario passed with a fresh account. Keep retries separate from first-attempt scores. Check order history before retrying a real checkout. Concurrent response reliability remains a risk. The deployment used the optional PostgreSQL connection pool (`TWIGGY_POOL=1`).
 
-**Production evaluation, 26 December 2026 (bd52b72).** Each of the 40 published cases ran as a fresh account against the public Vercel URL. The samples contain 13 distinct request texts across different profiles. A pass can be a completed order, the expected clarification or refusal, a high-value prompt, or an unavailable result checked against the catalog. The organizer's 15 hidden tasks are a separate evaluation.
+**Production evaluation after the concurrency fix, 26 December 2026.** The Streamable HTTP server now runs blocking commerce tools in worker threads. Database-backed authentication and chat state operations also run off the event loop. Three overlapping live suites completed with 40/40 dataset cases, 15/15 frozen conversations and 15/15 direct MCP simulations on first attempts. Each of the 40 published cases ran as a fresh account against the public Vercel URL. The samples contain 13 distinct request texts across different profiles. A pass can be a completed order, the expected clarification or refusal, a high-value prompt, or an unavailable result checked against the catalog. The organizer's 15 hidden tasks are a separate evaluation.
 
 | Metric | Live result |
 | --- | --- |
 | Tasks passed | 40 / 40 |
 | Measured constraint violations | 0 |
 | Average tool calls per task, including follow-ups | 3.25 |
-| Mean / p95 end-to-end latency per task | 1.483 s / 2.336 s |
+| Mean / p95 end-to-end latency per task | 2.154 s / 3.458 s |
 | Model inference cost for this run | $0. All 40 used the deterministic path. Hosting is excluded. |
 
 The runner checks offers against the source catalog, requires selection to reach a preview, and compares the saved order's items and total with the approved bill. It writes a timestamped JSON report and exits with a failing status if a case fails. [Measured report](eval-live.json) · [Evaluation code](evaluate.py)

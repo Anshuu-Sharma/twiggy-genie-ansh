@@ -90,7 +90,7 @@ def health():
 
 @app.post("/api/voice/transcribe")
 async def voice_note(request: Request):
-    owner(request)
+    await asyncio.to_thread(owner, request)
     return await transcribe(request)
 
 
@@ -238,7 +238,7 @@ def cart(request: Request):
 
 @app.post("/api/cart/items")
 async def cart_edit(request: Request, body: dict):
-    owner(request)
+    await asyncio.to_thread(owner, request)
     return await protocol.invoke(request.headers["authorization"], "add_to_cart", body)
 
 
@@ -274,7 +274,7 @@ def cancel(oid: str, request: Request):
 
 @app.get("/api/events/orders")
 async def watch(request: Request):
-    uid = owner(request)
+    uid = await asyncio.to_thread(owner, request)
 
     async def updates():
         previous = None
@@ -315,7 +315,7 @@ class Chat(BaseModel):
 
 @app.post("/api/chat")
 async def chat(body: Chat, request: Request):
-    uid = owner(request)
+    uid = await asyncio.to_thread(owner, request)
     queue = asyncio.Queue()
 
     async def send(event, data):
@@ -324,7 +324,7 @@ async def chat(body: Chat, request: Request):
         )
 
     async def generate():
-        turn = Turn(uid, request.headers["authorization"], send)
+        turn = await asyncio.to_thread(Turn, uid, request.headers["authorization"], send)
 
         async def work():
             try:

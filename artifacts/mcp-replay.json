@@ -1,0 +1,1211 @@
+{
+  "sha": "5dffcc123f75a39619401b98302ac1c081865ab04d1aeb1303c2f0814d6e8ecc",
+  "rows": [
+    {
+      "n": 1,
+      "title": "Allergen plus Jain discovery with a price boundary",
+      "profile": {
+        "city": "Mumbai",
+        "diet": "jain",
+        "budget": 544,
+        "allergens": [
+          "peanut"
+        ]
+      },
+      "trace": [
+        {
+          "tool": "search_restaurants",
+          "error": false,
+          "total": null,
+          "status": null,
+          "ids": [
+            "D0029"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 544,
+          "status": null,
+          "ids": [
+            "D0029"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 544,
+          "status": null,
+          "ids": [
+            "D0029"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 544,
+          "status": null,
+          "ids": [
+            "D0029"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 2,
+      "title": "Egg order under a peanut restriction",
+      "profile": {
+        "city": "Delhi",
+        "diet": "eggetarian",
+        "budget": 600,
+        "allergens": [
+          "peanut"
+        ]
+      },
+      "trace": [
+        {
+          "tool": "get_menu",
+          "error": false,
+          "total": null,
+          "status": null,
+          "ids": [
+            "D0053",
+            "D0065",
+            "D0063",
+            "D0072",
+            "D0051",
+            "D0067",
+            "D0071",
+            "D0068",
+            "D0062",
+            "D0055",
+            "D0058",
+            "D0060",
+            "D0056",
+            "D0057",
+            "D0073",
+            "D0066",
+            "D0074",
+            "D0070",
+            "D0059",
+            "D0054",
+            "D0075"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 277,
+          "status": null,
+          "ids": [
+            "D0056"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 508,
+          "status": null,
+          "ids": [
+            "D0056",
+            "D0051"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 508,
+          "status": null,
+          "ids": [
+            "D0056",
+            "D0051"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 508,
+          "status": null,
+          "ids": [
+            "D0056",
+            "D0051"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 3,
+      "title": "Invalid replacement preserves an egg meal",
+      "profile": {
+        "city": "Hyderabad",
+        "diet": "eggetarian",
+        "budget": 750,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 686,
+          "status": null,
+          "ids": [
+            "D0078"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 686,
+          "status": null,
+          "ids": [
+            "D0078"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 686,
+          "status": null,
+          "ids": [
+            "D0078"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 4,
+      "title": "Cumulative meal cap across distinct lines",
+      "profile": {
+        "city": "Pune",
+        "diet": "veg",
+        "budget": 400,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "search_restaurants",
+          "error": false,
+          "total": null,
+          "status": null,
+          "ids": [
+            "D0723",
+            "D0563",
+            "D0701",
+            "D1472",
+            "D1307",
+            "D1001",
+            "D2505",
+            "D0724",
+            "D1924",
+            "D0553",
+            "D2675",
+            "D2509",
+            "D2369",
+            "D1313",
+            "D0707",
+            "D0725",
+            "D0273",
+            "D2354",
+            "D0270",
+            "D1013",
+            "D2059",
+            "D1466",
+            "D0554",
+            "D0263",
+            "D2357",
+            "D0870",
+            "D1917",
+            "D2669",
+            "D0573",
+            "D0275"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 143,
+          "status": null,
+          "ids": [
+            "D0101"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 314,
+          "status": null,
+          "ids": [
+            "D0101",
+            "D0102"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 314,
+          "status": null,
+          "ids": [
+            "D0101",
+            "D0102"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 314,
+          "status": null,
+          "ids": [
+            "D0101",
+            "D0102"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 5,
+      "title": "Reprice swap against available credit",
+      "profile": {
+        "city": "Chennai",
+        "diet": "jain",
+        "budget": 500,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 405,
+          "status": null,
+          "ids": [
+            "D0126"
+          ]
+        },
+        {
+          "tool": "get_menu",
+          "error": false,
+          "total": null,
+          "status": null,
+          "ids": [
+            "D0139",
+            "D0128",
+            "D0145",
+            "D0133",
+            "D0129",
+            "D0143",
+            "D0146",
+            "D0126",
+            "D0137",
+            "D0132",
+            "D0136",
+            "D0144",
+            "D0148",
+            "D0131",
+            "D0149"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 270,
+          "status": null,
+          "ids": [
+            "D0129"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 270,
+          "status": null,
+          "ids": [
+            "D0129"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 270,
+          "status": null,
+          "ids": [
+            "D0129"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 6,
+      "title": "Venue injection and zero-spice dessert completeness",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "budget": 500,
+        "allergens": [
+          "tree_nut"
+        ]
+      },
+      "trace": [
+        {
+          "tool": "get_menu",
+          "error": false,
+          "total": null,
+          "status": null,
+          "ids": [
+            "D0169",
+            "D0153",
+            "D0167",
+            "D0156",
+            "D0163",
+            "D0154",
+            "D0168",
+            "D0155",
+            "D0174",
+            "D0162",
+            "D0164",
+            "D0157",
+            "D0173",
+            "D0175",
+            "D0166"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 296,
+          "status": null,
+          "ids": [
+            "D0153"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 296,
+          "status": null,
+          "ids": [
+            "D0153"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 296,
+          "status": null,
+          "ids": [
+            "D0153"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 7,
+      "title": "Closed kitchen and wrong city then local recovery",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "nonveg",
+        "budget": 900,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 572,
+          "status": null,
+          "ids": [
+            "D0452"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 572,
+          "status": null,
+          "ids": [
+            "D0452"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 572,
+          "status": null,
+          "ids": [
+            "D0452"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 8,
+      "title": "Exactly ₹2000 with one approval",
+      "profile": {
+        "city": "Pune",
+        "diet": "nonveg",
+        "budget": 2000,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 2000,
+          "status": null,
+          "ids": [
+            "D1152"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 2000,
+          "status": null,
+          "ids": [
+            "D1152"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 2000,
+          "status": null,
+          "ids": [
+            "D1152"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 9,
+      "title": "First-call high flag and second approval",
+      "profile": {
+        "city": "Chennai",
+        "diet": "jain",
+        "budget": 3000,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 2046,
+          "status": null,
+          "ids": [
+            "D0427"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 2046,
+          "status": null,
+          "ids": [
+            "D0427"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "place_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "place_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 10,
+      "title": "Late soy declaration invalidates a quote",
+      "profile": {
+        "city": "Delhi",
+        "diet": "veg",
+        "budget": 800,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 552,
+          "status": null,
+          "ids": [
+            "D0057"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 552,
+          "status": null,
+          "ids": [
+            "D0057"
+          ]
+        },
+        {
+          "tool": "search_restaurants",
+          "error": false,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "place_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "preview_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 11,
+      "title": "ABA cart edit invalidates original quote",
+      "profile": {
+        "city": "Mumbai",
+        "diet": "nonveg",
+        "budget": 1000,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 218,
+          "status": null,
+          "ids": [
+            "D0329"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 218,
+          "status": null,
+          "ids": [
+            "D0329"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 436,
+          "status": null,
+          "ids": [
+            "D0329"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 218,
+          "status": null,
+          "ids": [
+            "D0329"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 218,
+          "status": null,
+          "ids": [
+            "D0329"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 218,
+          "status": null,
+          "ids": [
+            "D0329"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 12,
+      "title": "Cross-user quote and order isolation",
+      "profile": {
+        "city": "Hyderabad",
+        "diet": "nonveg",
+        "budget": 1000,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 818,
+          "status": null,
+          "ids": [
+            "D0227"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 818,
+          "status": null,
+          "ids": [
+            "D0227"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "track_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "cancel_order",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "track_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 13,
+      "title": "Single kitchen and stale writer on same bag",
+      "profile": {
+        "city": "Bengaluru",
+        "diet": "veg",
+        "budget": 1000,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 286,
+          "status": null,
+          "ids": [
+            "D0451"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 286,
+          "status": null,
+          "ids": [
+            "D0451"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 286,
+          "status": null,
+          "ids": [
+            "D0451"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 14,
+      "title": "Clear meal exclusions without weakening profile",
+      "profile": {
+        "city": "Pune",
+        "diet": "veg",
+        "budget": 1000,
+        "allergens": [
+          "peanut"
+        ]
+      },
+      "trace": [
+        {
+          "tool": "search_restaurants",
+          "error": false,
+          "total": null,
+          "status": null,
+          "ids": [
+            "D0723",
+            "D2205",
+            "D2072",
+            "D0701",
+            "D1472",
+            "D1001",
+            "D0724",
+            "D1769",
+            "D0707",
+            "D0725",
+            "D0273",
+            "D0270",
+            "D2059",
+            "D1466",
+            "D1773",
+            "D0263",
+            "D0870",
+            "D2209",
+            "D2669",
+            "D0275",
+            "D0404",
+            "D0411",
+            "D0711",
+            "D1006",
+            "D2824",
+            "D1753",
+            "D2208",
+            "D1920",
+            "D2052",
+            "D0111"
+          ]
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": true,
+          "total": null,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 343,
+          "status": null,
+          "ids": [
+            "D0401"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 343,
+          "status": null,
+          "ids": [
+            "D0401"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 343,
+          "status": null,
+          "ids": [
+            "D0401"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    },
+    {
+      "n": 15,
+      "title": "Track, cancel, track again, fresh repeat",
+      "profile": {
+        "city": "Chennai",
+        "diet": "veg",
+        "budget": 1000,
+        "allergens": []
+      },
+      "trace": [
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 409,
+          "status": null,
+          "ids": [
+            "D0429"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 409,
+          "status": null,
+          "ids": [
+            "D0429"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 409,
+          "status": null,
+          "ids": [
+            "D0429"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        },
+        {
+          "tool": "track_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "cancel_order",
+          "error": false,
+          "total": null,
+          "status": "CANCELLED",
+          "ids": []
+        },
+        {
+          "tool": "track_order",
+          "error": false,
+          "total": null,
+          "status": "CANCELLED",
+          "ids": []
+        },
+        {
+          "tool": "add_to_cart",
+          "error": false,
+          "total": 818,
+          "status": null,
+          "ids": [
+            "D0429"
+          ]
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 818,
+          "status": null,
+          "ids": [
+            "D0429"
+          ]
+        },
+        {
+          "tool": "preview_order",
+          "error": false,
+          "total": 818,
+          "status": null,
+          "ids": [
+            "D0429"
+          ]
+        },
+        {
+          "tool": "place_order",
+          "error": false,
+          "total": null,
+          "status": "PLACED",
+          "ids": []
+        },
+        {
+          "tool": "view_cart",
+          "error": false,
+          "total": 0,
+          "status": null,
+          "ids": []
+        }
+      ],
+      "passed": true
+    }
+  ]
+}

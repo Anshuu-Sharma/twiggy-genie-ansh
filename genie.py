@@ -291,7 +291,7 @@ class Turn:
         )
         if action == "reset":
             if "pending" in s:
-                c.withdraw(self.uid, s["pending"]["confirmation_id"])
+                await asyncio.to_thread(c.withdraw, self.uid, s["pending"]["confirmation_id"])
             s.clear()
             return dict(kind="reset", text="")
         cautious = action == "chat" and (
@@ -353,7 +353,8 @@ class Turn:
             changes.pop("max_price", None)
             changes.pop("max_eta", None)
         self.saved_allergens = sorted(set(personal) - set(self.profile["allergens"]))
-        active = declare_meal_rules(
+        active = await asyncio.to_thread(
+            declare_meal_rules,
             self.uid,
             changes,
             personal,
@@ -422,7 +423,7 @@ class Turn:
         # Any new turn other than explicit approval retires the displayed quote
         # across all clients, including saved MCP confirmation IDs.
         if pending:
-            c.withdraw(self.uid, pending["confirmation_id"])
+            await asyncio.to_thread(c.withdraw, self.uid, pending["confirmation_id"])
         if (
             action == "preview"
             or frame.review
@@ -484,7 +485,7 @@ class Turn:
         if action in ("cancel", "track") or re.search(
             r"track|where.*order|order status|cancel.*order", t
         ):
-            orders = c.history(self.uid)
+            orders = (await asyncio.to_thread(c.history, self.uid))
             if not orders:
                 return dict(
                     kind="clarify",
@@ -677,7 +678,7 @@ class Turn:
             s.pop("focus", None)
             history = [
                 o
-                for o in c.history(self.uid)
+                for o in (await asyncio.to_thread(c.history, self.uid))
                 if o.status != "CANCELLED" and o.city == self.profile["city"]
             ]
             named = re.search(
@@ -1047,7 +1048,7 @@ class Turn:
                 if k in proposal and k in fields
             }
             if limits:
-                declare_meal_rules(self.uid, limits, tighten=True)
+                await asyncio.to_thread(declare_meal_rules, self.uid, limits, tighten=True)
             cuisine = None if requested else proposal.get("cuisine")
             if not requested and not cuisine:
                 return dict(
@@ -1214,12 +1215,7 @@ class Turn:
         if self.saved_allergens:
             names = ", ".join(a.replace("_", " ") for a in self.saved_allergens)
             result["text"] += f" I’ve saved {names} in your allergen preferences."
-        with connect(True) as db:
-            db.execute(
-                "UPDATE users SET chat=? WHERE id=?", (json.dumps(self.state), self.uid)
-            )
-            rules = meal_rules(db, self.uid)
-            profile = user(db, self.uid)["profile"]
+        rules, profile = await asyncio.to_thread(self.save_state)
         for chunk in re.findall(r"\S+\s*", result["text"]):
             await self.send("delta", chunk)
             await asyncio.sleep(0.018)
@@ -1227,7 +1223,7 @@ class Turn:
             "done",
             result
             | {
-                "cart": c.view(self.uid).model_dump(),
+                "cart": (await asyncio.to_thread(c.view, self.uid)).model_dump(),
                 "meal_rules": rules,
                 "profile": profile,
                 "calls": self.calls,
@@ -1236,3 +1232,12 @@ class Turn:
                 "preferences": self.state.get("fields", {}),
             },
         )
+
+    def save_state(self):
+        with connect(True) as db:
+            db.execute(
+                "UPDATE users SET chat=? WHERE id=?", (json.dumps(self.state), self.uid)
+            )
+            rules = meal_rules(db, self.uid)
+            profile = user(db, self.uid)["profile"]
+        return rules, profile

@@ -1,7 +1,9 @@
 """The public MCP interface. Genie uses this same Streamable HTTP application in-process."""
 
+import asyncio
 import json
 import os
+from functools import wraps
 from typing import Annotated, Literal
 
 import httpx
@@ -61,7 +63,17 @@ def remember_limits(ctx, diet, allergens, price, eta, veg=False):
         declare_meal_rules(account(ctx), rules, tighten=True)
 
 
-@mcp.tool()
+def commerce_tool(function):
+    """Register blocking commerce operations without stalling the transport loop."""
+    @wraps(function)
+    async def run(**arguments):
+        return await asyncio.to_thread(function, **arguments)
+
+    mcp.tool()(run)
+    return function
+
+
+@commerce_tool
 def search_restaurants(
     ctx: Context,
     city: str | None = None,
@@ -88,7 +100,7 @@ def search_restaurants(
     )
 
 
-@mcp.tool()
+@commerce_tool
 def get_menu(
     ctx: Context, restaurant_id: str, replace_id: str | None = None
 ) -> c.Results:
@@ -101,7 +113,7 @@ def get_menu(
     )
 
 
-@mcp.tool()
+@commerce_tool
 def add_to_cart(
     ctx: Context,
     dish_id: str,
@@ -123,19 +135,19 @@ def add_to_cart(
     return c.edit(account(ctx), **args)
 
 
-@mcp.tool()
+@commerce_tool
 def view_cart(ctx: Context) -> c.Cart:
     """Show this account's current cart, quantities, ETA and total."""
     return c.view(account(ctx))
 
 
-@mcp.tool()
+@commerce_tool
 def preview_order(ctx: Context) -> c.Preview:
     """Return full bill and five-minute confirmation_id. Display it and wait for explicit user approval."""
     return c.preview(account(ctx))
 
 
-@mcp.tool()
+@commerce_tool
 def place_order(
     ctx: Context, confirmation_id: str, confirm_high_value: bool = False
 ) -> c.Order:
@@ -143,13 +155,13 @@ def place_order(
     return c.place(account(ctx), confirmation_id, confirm_high_value)
 
 
-@mcp.tool()
+@commerce_tool
 def track_order(ctx: Context, order_id: str) -> c.Order:
     """Get the current simulated delivery status of an owned order."""
     return c.order(account(ctx), order_id)
 
 
-@mcp.tool()
+@commerce_tool
 def cancel_order(ctx: Context, order_id: str) -> c.Order:
     """Cancel an owned order upon user request, only before preparation begins."""
     return c.order(account(ctx), order_id, True)
@@ -159,7 +171,7 @@ transport = mcp.streamable_http_app()
 
 
 async def endpoint(scope, receive, send):
-    uid = identify(Request(scope).headers.get("authorization"))
+    uid = await asyncio.to_thread(identify, Request(scope).headers.get("authorization"))
     if not uid:
         return await JSONResponse(
             {"error": "Bearer token required"},
