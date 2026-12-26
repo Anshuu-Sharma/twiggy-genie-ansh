@@ -953,6 +953,14 @@ def test_estimate_after_polite_quantity_revision(signed_http):
 @pytest.mark.parametrize(
     "prompt,quantity",
     [
+        ("Order two masala dosas for me and two more for my brother.", 4),
+        ("There are three of us. We would like a pair of masala dosas each.", 6),
+        ("Order a pair of masala dosas for me plus three extra for my cousin.", 5),
+        ("Four diners want two masala dosas apiece.", 8),
+        ("Two friends are joining me. Order a pair of masala dosas each.", 6),
+        ("Order two masala dosas for Ravi plus a pair for Asha.", 4),
+        ("Two masala dosas for me plus a pair each for three guests.", 8),
+        ("Order three masala dosas for me, another for him and a pair for her.", 6),
         ("I would like three masala dosas", 3),
         ("Masala dosa for me and my sister, two each", 4),
         ("Order a pair of masala dosas", 2),
@@ -1044,3 +1052,39 @@ def test_account_lock_isolation_and_recovery():
                 pass
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Order two or three masala dosas for us",
+        "Three or four friends want two masala dosas each",
+        "Order two masala dosas each for our team",
+    ],
+)
+def test_group_clarification_resumes_with_explicit_total(signed_http, prompt):
+    _, token = account(diet="veg", budget=4000)
+    with signed_http(token) as client:
+        a = chat_result(client, message=prompt)
+        assert a["kind"] == "clarify" and not a["cart"]["items"]
+        b = chat_result(client, message="Four portions in total")
+        if b["kind"] == "offers":
+            b = chat_result(client, message="Add the first")
+        (line,) = b["cart"]["items"]
+        assert b["kind"] == "preview" and "dosa" in line["name"].lower()
+        assert line["quantity"] == 4 and b["cart"]["total"] == 4 * line["price"]
+        assert not client.get("/api/orders").json()
+
+
+def test_distinct_group_dishes_and_over_budget_edit(signed_http):
+    _, token = account(diet="veg", budget=700)
+    with signed_http(token) as client:
+        first = chat_result(client, message="Order one masala dosa for me")
+        multiple = chat_result(
+            client, message="Order two dosas for me and three idlis for my colleagues"
+        )
+        assert multiple["kind"] == "clarify" and multiple["cart"] == first["cart"]
+        expensive = chat_result(client, message="Make it ten portions")
+        assert (
+            expensive["cart"] == first["cart"] and not client.get("/api/orders").json()
+        )

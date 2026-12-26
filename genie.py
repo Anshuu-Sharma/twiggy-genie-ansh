@@ -277,6 +277,16 @@ class Turn:
     async def run(self, message, action, dish_id, version, confirmation_id=None):
         t = normalize_request(message) if action == "chat" else ""
         s = self.state
+        clarification = s.pop("quantity_question", None)
+        confirmed_count = None
+        if action == "chat" and clarification:
+            reply = re.fullmatch(
+                r"(?:make (?:it|that) |just |exactly )?(one|\d{1,3})(?: (?:portions?|servings?|plates?))?(?: (?:in total|total|altogether))?(?: please)?",
+                t,
+            )
+            if reply:
+                confirmed_count = 1 if reply[1] == "one" else int(reply[1])
+                t = clarification
         frame = reasoning.frame(t)
         # Handle questions about an existing meal separately from a declaration.
         inspection = bool(
@@ -601,8 +611,30 @@ class Turn:
         )
         fields.setdefault("allergens", [])
         s["fields"] = fields
-        amount = portion_count(t, semantic.DISH_WORDS)
+        # Separate allocations to different dishes cannot become one cart line.
+        parts = re.split(r"\s+(?:and|plus|as well as)\s+", t)
+        dishes = {
+            keywords(part)
+            for part in parts
+            if re.search(r"\b(?:one|another|\d+|pair|dozen)\b", part)
+        } - {""}
+        if (
+            action == "chat"
+            and len(dishes) > 1
+            and not resize
+            and not reasoning.read_only(t)
+        ):
+            return dict(
+                kind="clarify", text="Which dish and quantity should I add first?"
+            )
+        amount = (
+            confirmed_count
+            if confirmed_count is not None
+            else portion_count(t, semantic.DISH_WORDS)
+        )
         if amount is None:
+            if action == "chat" and keywords(t) and not cautious:
+                s["quantity_question"] = t
             return dict(
                 kind="clarify", text="How many portions would you like in total?"
             )

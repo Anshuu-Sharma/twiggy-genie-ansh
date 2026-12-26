@@ -93,47 +93,90 @@ def money_and_time(text):
 def portion_count(text, dish_words=()):
     # Remove monetary and time expressions before interpreting a serving count.
     rest = SUFFIX_PRICE.sub(" ", PRICE.sub(" ", ETA.sub(" ", text)))
-    # Count units compose with ordinary numerals independently of dish names.
-    numeral = r"(?:\d+|one|a|an)"
+    if re.search(r"\b(?:one|\d+)\s*(?:or|to|[-–])\s*(?:one|\d+)\b", rest):
+        return None
     groups = {"pair": 2, "couple": 2, "dozen": 12}
-
-    def number(word):
-        return int(word) if word.isdigit() else 1
-
-    recipient = r"(?:me|myself|him|her|you|(?:my|our|your) [a-z]+)"
-    share = re.search(rf"\b(\d+|one)\b[^,.!?]*?\bfor {recipient}\b", rest)
-    if share:
-        extra = re.findall(
-            rf"\b(?:and|plus) (another|one|\d+) for {recipient}\b",
-            rest[share.end() :],
-        )
-        if extra:
-            return sum(number(count) for count in [share[1], *extra])
-
-    each = re.search(
-        r"\b(\d+|one)(?: (?:plates?|portions?|servings?))? (?:each|apiece|per person)\b",
-        rest,
+    atom = re.compile(
+        r"\b(?P<count>\d+|one|another|an?)\b(?:\s+(?P<unit>pairs?|couples?|dozens?)\b)?"
     )
-    if each:
-        party = re.search(r"\b(\d+) (?:of us|people|persons|guests|diners)\b", rest)
-        if party:
-            return int(party[1]) * number(each[1])
-        companion = re.search(
-            r"\b(?:(my|our|\d+) ([a-z]+) (is|are) (?:joining|accompanying) me)\b", rest
+
+    def value(match):
+        count = match["count"]
+        unit = (match["unit"] or "").rstrip("s")
+        return (int(count) if count.isdigit() else 1) * groups.get(unit, 1)
+
+    # Bind each quantity to its food or portion modifiers, stopping at the
+    # next clause. This keeps party sizes and recipient counts out of the sum.
+    modifiers = {
+        "of",
+        "more",
+        "extra",
+        "additional",
+        "plate",
+        "portion",
+        "serving",
+        "piece",
+    }
+
+    def food_phrase(start, end):
+        words = rest[start:end].strip().split()
+        return all(
+            w in dish_words or w.rstrip("s") in dish_words or w.rstrip("s") in modifiers
+            for w in words
         )
-        if companion and (companion[1].isdigit() or companion[3] == "is"):
-            return (1 + number(companion[1])) * number(each[1])
+
+    atoms = list(atom.finditer(rest))
+
+    def preceding(position):
+        return next(
+            (
+                m
+                for m in reversed(atoms)
+                if m.end() <= position and food_phrase(m.end(), position)
+            ),
+            None,
+        )
+
+    recipient = r"(?:(?:my|our|your|the) )?[a-z]+"
+    allocations = []
+    for target in re.finditer(rf"\bfor {recipient}\b", rest):
+        count = preceding(target.start())
+        if count:
+            allocations.append(count)
+
+    distributions = list(re.finditer(r"\b(?:each|apiece|per person)\b", rest))
+    if len(distributions) > 1:
+        return None
+    if distributions:
+        each = distributions[0]
+        count = preceding(each.start())
+        if count is None:
+            return None
+        fixed = sum(value(m) for m in allocations if m.start() != count.start())
+        companion = re.search(
+            r"\b(my|our|\d+) [a-z]+ (is|are) (?:joining|accompanying) me\b", rest
+        )
+        if companion and (companion[1].isdigit() or companion[2] == "is"):
+            size = int(companion[1]) if companion[1].isdigit() else 1
+            return fixed + (1 + size) * value(count)
+        party = re.search(
+            r"\b(\d+) (?:of us|people|persons|guests|diners|friends|colleagues)\b", rest
+        )
+        if party:
+            return fixed + int(party[1]) * value(count)
         people = re.search(rf"\bfor ({recipient}(?: and {recipient})+)\b", rest)
         if people:
-            return len(people[1].split(" and ")) * number(each[1])
+            return fixed + len(people[1].split(" and ")) * value(count)
         return None
 
-    grouped = re.search(rf"\b({numeral}) (pairs?|couples?|dozens?) of\b", rest)
-    if grouped:
-        return number(grouped[1]) * groups[grouped[2].rstrip("s")]
+    if allocations:
+        return sum(value(m) for m in allocations)
+    for count in atoms:
+        if count["unit"]:
+            return value(count)
     for count, word in re.findall(r"\b(\d+|one)\s+([a-z]+)\b", rest):
         if word in dish_words or word.removesuffix("s") in dish_words:
-            return number(count)
+            return int(count) if count.isdigit() else 1
     n = r"(?P<n>\d+|one|do|teen)"
     for pattern in (
         rf"\b{n}\s+(?:plates?|servings?|portions?|people|persons?|guests?)\b",
