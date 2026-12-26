@@ -436,6 +436,12 @@ def quantity_edit(text):
     )
     if same:
         return "set", int(same[1]), ""
+    relative = re.fullmatch(
+        rf"(?:i need |give me )?{number}{units} (more|less|fewer){units} than (?:that|this|before|the current (?:quantity|count))",
+        text,
+    )
+    if relative:
+        return ("add" if relative[2] == "more" else "subtract"), int(relative[1]), ""
     # Edits consume the full utterance. Never discard a condition or negation.
     for op, pattern in [
         ("add", rf"(?:another|additional|extra) {number}{units}(?: of (.+))?"),

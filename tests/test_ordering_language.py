@@ -256,3 +256,12 @@ def test_multiple_counts_only_combine_with_explicit_recipients():
     assert quantity_edit("2 for us and 3 for them if cheap") is None
     assert quantity_edit("make it 6. correction, make it 3") == ("set", 3, "")
     assert quantity_edit("add 2 more. correction, make it 3") is None
+
+
+def test_relative_counts_need_an_unambiguous_comparison():
+    from ordering_language import quantity_edit
+
+    assert quantity_edit("2 less than before") == ("subtract", 2, "")
+    assert quantity_edit("3 servings more than this") == ("add", 3, "")
+    assert quantity_edit("2 fewer than 10") is None
+    assert quantity_edit("1 more than that if cheap") is None

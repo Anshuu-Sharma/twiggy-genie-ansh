@@ -778,3 +778,32 @@ def test_conditional_revision_requires_new_consent(signed_http, n):
         assert revised["preview"]["total"] == 343 * n
         assert revised["preview"]["confirmation_id"] != old["confirmation_id"]
         assert not c.history(uid)
+
+
+def test_restaurant_and_dish_both_required(signed_http):
+    _, token = account()
+    with signed_http(token) as client:
+        result = chat_result(client, message="Find rava upma from Chaat Hub 1")
+        assert result["offers"]
+        assert all(
+            d["restaurant_id"] == "R001" and "upma" in d["name"].lower()
+            for d in result["offers"]
+        )
+        added = chat_result(client, message="Add the first option into my bag")
+        assert added["cart"]["items"][0]["id"] == result["offers"][0]["id"]
+
+
+def test_missing_restaurant_invalidates_previous_choices(signed_http):
+    _, token = account()
+    with signed_http(token) as client:
+        assert chat_result(client, message="Show me dosa")["offers"]
+        missing = chat_result(client, message="Find dosa from Imaginary Kitchen 42")
+        assert missing["kind"] == "unavailable"
+        assert not chat_result(client, message="Add the first")["cart"]["items"]
+
+
+def test_excluded_allergen_is_visible_when_no_match(signed_http):
+    _, token = account(allergens=["gluten"])
+    with signed_http(token) as client:
+        result = chat_result(client, message="Find rava upma from Chaat Hub 1")
+        assert result["kind"] == "unavailable" and "gluten" in result["text"]

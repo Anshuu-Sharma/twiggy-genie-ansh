@@ -217,7 +217,7 @@ class Turn:
         """Round-robin distinct matches so each requested family gets a slot."""
         places, groups = {}, []
         for term in alternatives or [args["query"]]:
-            filters = dict(args, query=term)
+            filters = dict(args, query=" ".join(filter(None, [named, term])))
             if alternatives:
                 filters["cuisine"] = None
             data = await self.call("search_restaurants", **filters)
@@ -230,12 +230,10 @@ class Turn:
                     and dish["restaurant_id"] != items[0]["restaurant_id"]
                 ):
                     continue
-                if (
-                    term
-                    and not named
-                    and not all(
-                        w in dish["name"].casefold() for w in term.casefold().split()
-                    )
+                if named and dish["restaurant_id"] != named:
+                    continue
+                if term and not all(
+                    w in dish["name"].casefold() for w in term.casefold().split()
                 ):
                     continue
                 group.append(dish)
@@ -653,7 +651,7 @@ class Turn:
             purchase = re.fullmatch(
                 r"(?:(?:please )?(?:add|choose|select|take|order|get me|give me|(?:(?:i|we)(?:'ll| will) )?(?:take|go with|have)|i want) )?"
                 r"(?:(?:\d+|one)(?: (?:portions?|plates?|servings?))?(?: of)? )?"
-                r"(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one| option| item| dish)?(?: please)?",
+                r"(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one| option| item| dish)?(?: (?:to|into) (?:my |the )?(?:cart|bag))?(?: please)?",
                 t,
             )
             if not purchase or inspection or cautious:
@@ -874,6 +872,27 @@ class Turn:
                         text="That’s already the mildest spice level.",
                     )
             t = swap_match[2]
+        # Resolve venue separately so its words cannot satisfy a dish query.
+        named = None
+        venue = re.search(r"\b(?:from|at) (?:the )?([\w&' -]+? \d+)\b", t)
+        if venue:
+            named = next(
+                (
+                    rid
+                    for rid, place in c.restaurants.items()
+                    if place["name"].casefold() == venue[1]
+                ),
+                None,
+            )
+            if named:
+                t = (t[: venue.start()] + " " + t[venue.end() :]).strip()
+            elif not re.search(r"\b(?:under|within|below|for|to|budget)\b", venue[1]):
+                for key in ("offers", "focus", "search", "swap"):
+                    s.pop(key, None)
+                return dict(
+                    kind="unavailable",
+                    text="I couldn't find that restaurant in the catalog. Would you like to try another restaurant?",
+                )
         requested = keywords(t)
         if semantic.family_hint(t) and requested not in semantic.DISH_NAMES:
             requested = ""
@@ -935,9 +954,6 @@ class Turn:
                 cheaper_unit_price = items[0]["price"] - 1
             elif offered:
                 cheaper_unit_price = min(i["price"] for i in offered) - 1
-        named = re.search(r"from (.+? \d+)\b", t)
-        if named:
-            requested = named[1]
         if swap and not (
             requested
             or named
@@ -980,6 +996,7 @@ class Turn:
         ):
             requested = prior["query"]
             cuisine = prior["cuisine"]
+            named = prior.get("restaurant_id")
             amount = prior["quantity"]
             inferred = True
         question = semantic.clarification(t)
@@ -1091,16 +1108,20 @@ class Turn:
         if not found:
             s.pop("focus", None)
             s["offers"] = []
+            restrictions = ""
+            if blocked:
+                excluded = ", ".join(sorted(a.replace("_", " ") for a in blocked))
+                restrictions = f" I excluded dishes listing {excluded}."
             if requested and amount > 1 and available is not None:
                 return dict(
                     kind="unavailable",
-                    text=f"No eligible local match for {amount} portions within ₹{available}. Should I look for fewer portions or another dish?",
+                    text=f"No eligible local match for {amount} portions within ₹{available}.{restrictions} Should I look for fewer portions or another dish?",
                 )
             return dict(
                 kind="unavailable",
                 text="No match in "
                 + self.profile["city"]
-                + " with your current filters and cart. Would you like a different dish?",
+                + f" with your current filters and cart.{restrictions} Would you like a different dish?",
             )
         offers = []
         for item in found:
@@ -1112,7 +1133,12 @@ class Turn:
                 break
         s["offers"] = offers
         s.pop("focus", None)
-        s["search"] = {"query": requested, "cuisine": cuisine, "quantity": amount}
+        s["search"] = {
+            "restaurant_id": named,
+            "query": requested,
+            "cuisine": cuisine,
+            "quantity": amount,
+        }
         wants_add = bool(
             re.search(r"\b(order|get me|add|chahiye|mangao|lao)\b", t)
             or (requested and amount > 1)
