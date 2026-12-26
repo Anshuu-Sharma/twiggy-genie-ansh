@@ -90,9 +90,50 @@ def money_and_time(text):
     return result
 
 
-def portion_count(text):
+def portion_count(text, dish_words=()):
     # Remove monetary and time expressions before interpreting a serving count.
     rest = SUFFIX_PRICE.sub(" ", PRICE.sub(" ", ETA.sub(" ", text)))
+    # Count units compose with ordinary numerals independently of dish names.
+    numeral = r"(?:\d+|one|a|an)"
+    groups = {"pair": 2, "couple": 2, "dozen": 12}
+
+    def number(word):
+        return int(word) if word.isdigit() else 1
+
+    recipient = r"(?:me|myself|him|her|you|(?:my|our|your) [a-z]+)"
+    share = re.search(rf"\b(\d+|one)\b[^,.!?]*?\bfor {recipient}\b", rest)
+    if share:
+        extra = re.findall(
+            rf"\b(?:and|plus) (another|one|\d+) for {recipient}\b",
+            rest[share.end() :],
+        )
+        if extra:
+            return sum(number(count) for count in [share[1], *extra])
+
+    each = re.search(
+        r"\b(\d+|one)(?: (?:plates?|portions?|servings?))? (?:each|apiece|per person)\b",
+        rest,
+    )
+    if each:
+        party = re.search(r"\b(\d+) (?:of us|people|persons|guests|diners)\b", rest)
+        if party:
+            return int(party[1]) * number(each[1])
+        companion = re.search(
+            r"\b(?:(my|our|\d+) ([a-z]+) (is|are) (?:joining|accompanying) me)\b", rest
+        )
+        if companion and (companion[1].isdigit() or companion[3] == "is"):
+            return (1 + number(companion[1])) * number(each[1])
+        people = re.search(rf"\bfor ({recipient}(?: and {recipient})+)\b", rest)
+        if people:
+            return len(people[1].split(" and ")) * number(each[1])
+        return None
+
+    grouped = re.search(rf"\b({numeral}) (pairs?|couples?|dozens?) of\b", rest)
+    if grouped:
+        return number(grouped[1]) * groups[grouped[2].rstrip("s")]
+    for count, word in re.findall(r"\b(\d+|one)\s+([a-z]+)\b", rest):
+        if word in dish_words or word.removesuffix("s") in dish_words:
+            return number(count)
     n = r"(?P<n>\d+|one|do|teen)"
     for pattern in (
         rf"\b{n}\s+(?:plates?|servings?|portions?|people|persons?|guests?)\b",

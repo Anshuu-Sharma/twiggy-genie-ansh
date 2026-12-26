@@ -948,3 +948,99 @@ def test_estimate_after_polite_quantity_revision(signed_http):
         b = chat_result(client, message="Actually I only need one portion.")
         c1 = chat_result(client, message="What if we needed three instead?")
         assert b["cart"] == c1["cart"] and str(3 * b["cart"]["total"]) in c1["text"]
+
+
+@pytest.mark.parametrize(
+    "prompt,quantity",
+    [
+        ("I would like three masala dosas", 3),
+        ("Masala dosa for me and my sister, two each", 4),
+        ("Order a pair of masala dosas", 2),
+        ("Order two pairs of masala dosas", 4),
+        ("I'd like a masala dosa. My friend is joining me, so one apiece please.", 2),
+        ("Masala dosa for three guests, two each", 6),
+        ("I'll have one masala dosa for myself and another for my sister.", 2),
+        ("I'd like two masala dosas for me plus three for my colleagues.", 5),
+    ],
+)
+def test_group_quantity_survives_selection(http_service, prompt, quantity):
+    _, token = account(city="Bengaluru", diet="veg", budget=5000)
+
+    def turn(message):
+        response = http_service.post(
+            "/api/chat",
+            json={"message": message},
+            headers={"Authorization": "Bearer " + token},
+        )
+        return next(
+            e["data"]
+            for e in map(json.loads, response.text.splitlines())
+            if e["event"] == "done"
+        )
+
+    result = turn(prompt)
+    if result["kind"] == "offers":
+        result = turn("the first one please")
+    assert result["kind"] == "preview", result
+    assert result["cart"]["items"][0]["quantity"] == quantity
+
+
+def test_overlapping_turns_read_latest_state(http_service, monkeypatch):
+    import asyncio
+    import threading
+    from server import Turn
+
+    _, token = account(city="Bengaluru", diet="veg", budget=1500)
+    entered = threading.Event()
+    release = threading.Event()
+    original = Turn.respond
+
+    async def delayed(self, message, *args):
+        if message == "Order two masala dosas":
+            entered.set()
+            assert await asyncio.to_thread(release.wait, 5)
+        return await original(self, message, *args)
+
+    monkeypatch.setattr(Turn, "respond", delayed)
+
+    def submit(message):
+        response = http_service.post(
+            "/api/chat",
+            json={"message": message},
+            headers={"Authorization": "Bearer " + token},
+        )
+        return next(
+            e["data"]
+            for e in map(json.loads, response.text.splitlines())
+            if e["event"] == "done"
+        )
+
+    with ThreadPoolExecutor(2) as executor:
+        first = executor.submit(submit, "Order two masala dosas")
+        assert entered.wait(5)
+        second = executor.submit(submit, "make it three")
+        from concurrent.futures import TimeoutError
+
+        try:
+            with pytest.raises(TimeoutError):
+                second.result(timeout=0.3)
+        finally:
+            release.set()
+        assert first.result()["cart"]["items"][0]["quantity"] == 2
+        assert second.result()["cart"]["items"][0]["quantity"] == 3
+
+
+def test_account_lock_isolation_and_recovery():
+    import asyncio
+
+    async def exercise():
+        with pytest.raises(ValueError):
+            async with store.chat_turn_lock("first"):
+                async with asyncio.timeout(1):
+                    async with store.chat_turn_lock("second"):
+                        raise ValueError("interrupted turn")
+        async with asyncio.timeout(1):
+            async with store.chat_turn_lock("first"):
+                pass
+
+    asyncio.run(exercise())

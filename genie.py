@@ -291,7 +291,9 @@ class Turn:
         )
         if action == "reset":
             if "pending" in s:
-                await asyncio.to_thread(c.withdraw, self.uid, s["pending"]["confirmation_id"])
+                await asyncio.to_thread(
+                    c.withdraw, self.uid, s["pending"]["confirmation_id"]
+                )
             s.clear()
             return dict(kind="reset", text="")
         cautious = action == "chat" and (
@@ -485,7 +487,7 @@ class Turn:
         if action in ("cancel", "track") or re.search(
             r"track|where.*order|order status|cancel.*order", t
         ):
-            orders = (await asyncio.to_thread(c.history, self.uid))
+            orders = await asyncio.to_thread(c.history, self.uid)
             if not orders:
                 return dict(
                     kind="clarify",
@@ -599,7 +601,13 @@ class Turn:
         )
         fields.setdefault("allergens", [])
         s["fields"] = fields
-        amount = portion_count(t)
+        amount = portion_count(t, semantic.DISH_WORDS)
+        if amount is None:
+            return dict(
+                kind="clarify", text="How many portions would you like in total?"
+            )
+        if not 1 <= amount <= 99:
+            return dict(kind="clarify", text="Choose a quantity between 1 and 99.")
         offered = s.get("offers", [])
         original_text = t
         t = frame.subject
@@ -904,7 +912,7 @@ class Turn:
                 )
             old = items[0]
             amount = (
-                portion_count(t)
+                portion_count(t, semantic.DISH_WORDS)
                 if re.search(r"\b(?:one|\d+) (?:plates?|portions?|servings?)\b", t)
                 or amount > 1
                 else old["quantity"]
@@ -1048,7 +1056,9 @@ class Turn:
                 if k in proposal and k in fields
             }
             if limits:
-                await asyncio.to_thread(declare_meal_rules, self.uid, limits, tighten=True)
+                await asyncio.to_thread(
+                    declare_meal_rules, self.uid, limits, tighten=True
+                )
             cuisine = None if requested else proposal.get("cuisine")
             if not requested and not cuisine:
                 return dict(

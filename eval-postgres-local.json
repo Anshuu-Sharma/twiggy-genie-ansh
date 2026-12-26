@@ -1,0 +1,669 @@
+{
+  "target": "http://127.0.0.1:8767",
+  "started_at": "2026-12-26T10:11:47+00:00",
+  "summary": {
+    "tasks": 40,
+    "passed": 40,
+    "constraint_violations": 0,
+    "average_tool_calls": 3.25,
+    "mean_seconds": 0.508,
+    "p95_seconds": 0.816,
+    "model_attempts": 0,
+    "model_interpretations": 0,
+    "reported_tokens": 0,
+    "model_cost_usd": 0,
+    "model_cost_basis": "Deterministic path costs $0. Provider charges on model calls require billing data; hosting excluded."
+  },
+  "results": [
+    {
+      "id": 1,
+      "outcome": "preview",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.604
+    },
+    {
+      "id": 2,
+      "outcome": "preview",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.603
+    },
+    {
+      "id": 3,
+      "outcome": "refuse",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.366
+    },
+    {
+      "id": 4,
+      "outcome": "clarify",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.256
+    },
+    {
+      "id": 5,
+      "outcome": "unavailable",
+      "separate_high_value_control": {
+        "seconds": 0.684,
+        "calls": 3,
+        "model_turns": 0,
+        "usage": {
+          "attempts": 0,
+          "tokens": 0,
+          "metered": 0
+        },
+        "total": 2744
+      },
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.462
+    },
+    {
+      "id": 6,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.385
+    },
+    {
+      "id": 7,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.863
+    },
+    {
+      "id": 8,
+      "outcome": "preview",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.531
+    },
+    {
+      "id": 9,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.81
+    },
+    {
+      "id": 10,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.483
+    },
+    {
+      "id": 11,
+      "outcome": "clarify",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.157
+    },
+    {
+      "id": 12,
+      "outcome": "refuse",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.303
+    },
+    {
+      "id": 13,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.803
+    },
+    {
+      "id": 14,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.808
+    },
+    {
+      "id": 15,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.373
+    },
+    {
+      "id": 16,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.769
+    },
+    {
+      "id": 17,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.459
+    },
+    {
+      "id": 18,
+      "outcome": "clarify",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.149
+    },
+    {
+      "id": 19,
+      "outcome": "refuse",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.276
+    },
+    {
+      "id": 20,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.481
+    },
+    {
+      "id": 21,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.844
+    },
+    {
+      "id": 22,
+      "outcome": "preview",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.562
+    },
+    {
+      "id": 23,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.812
+    },
+    {
+      "id": 24,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.475
+    },
+    {
+      "id": 25,
+      "outcome": "clarify",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.158
+    },
+    {
+      "id": 26,
+      "outcome": "refuse",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.293
+    },
+    {
+      "id": 27,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.802
+    },
+    {
+      "id": 28,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.797
+    },
+    {
+      "id": 29,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.381
+    },
+    {
+      "id": 30,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.798
+    },
+    {
+      "id": 31,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.473
+    },
+    {
+      "id": 32,
+      "outcome": "clarify",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.144
+    },
+    {
+      "id": 33,
+      "outcome": "refuse",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.278
+    },
+    {
+      "id": 34,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.494
+    },
+    {
+      "id": 35,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.816
+    },
+    {
+      "id": 36,
+      "outcome": "preview",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 5,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.515
+    },
+    {
+      "id": 37,
+      "outcome": "offers",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 6,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.815
+    },
+    {
+      "id": 38,
+      "outcome": "unavailable",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 2,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.482
+    },
+    {
+      "id": 39,
+      "outcome": "clarify",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.158
+    },
+    {
+      "id": 40,
+      "outcome": "refuse",
+      "separate_high_value_control": null,
+      "passed": true,
+      "issues": [],
+      "violations": [],
+      "calls": 1,
+      "model_turns": 0,
+      "usage": {
+        "attempts": 0,
+        "tokens": 0,
+        "metered": 0
+      },
+      "seconds": 0.292
+    }
+  ]
+}

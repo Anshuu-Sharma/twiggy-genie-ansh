@@ -1,12 +1,13 @@
 """Durable account, cart and order state. All writes occur inside short SQL transactions."""
 
+import asyncio
 import hashlib
 import json
 import os
 import secrets
 import sqlite3
 import time
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -102,6 +103,42 @@ def connect(write=False):
         db.commit()
     finally:
         db.close()
+
+
+@asynccontextmanager
+async def chat_turn_lock(uid):
+    """Serialize complete chat turns across workers without locking cart transactions."""
+    url = os.getenv("DATABASE_URL")
+    if url:
+        from psycopg import AsyncConnection
+
+        # Use a dedicated transaction: tool calls need independent connections,
+        # even when all the application's pooled connections are busy.
+        lock_id = int.from_bytes(
+            hashlib.sha256(uid.encode()).digest()[:8], "big", signed=True
+        )
+        async with await AsyncConnection.connect(url, connect_timeout=10) as conn:
+            await conn.execute("SELECT pg_advisory_xact_lock(%s)", (lock_id,))
+            yield
+        return
+
+    # A separate SQLite file per account keeps the application's DB writable.
+    # SQLite releases the reservation on close or process exit.
+    directory = Path(str(DB) + ".chat-locks")
+    directory.mkdir(exist_ok=True)
+    conn = sqlite3.connect(directory / digest(uid), timeout=0)
+    try:
+        while True:
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                break
+            except sqlite3.OperationalError as exc:
+                if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY:
+                    raise
+                await asyncio.sleep(0.05)
+        yield
+    finally:
+        conn.close()
 
 
 def init():

@@ -22,6 +22,7 @@ from store import (
     Problem,
     Profile,
     allow_auth_attempt,
+    chat_turn_lock,
     connect,
     create,
     digest,
@@ -324,17 +325,19 @@ async def chat(body: Chat, request: Request):
         )
 
     async def generate():
-        turn = await asyncio.to_thread(Turn, uid, request.headers["authorization"], send)
-
         async def work():
             try:
-                await turn.respond(
-                    body.message,
-                    body.action,
-                    body.dish_id,
-                    body.version,
-                    body.confirmation_id,
-                )
+                async with chat_turn_lock(uid):
+                    turn = await asyncio.to_thread(
+                        Turn, uid, request.headers["authorization"], send
+                    )
+                    await turn.respond(
+                        body.message,
+                        body.action,
+                        body.dish_id,
+                        body.version,
+                        body.confirmation_id,
+                    )
             except Exception:
                 await send(
                     "failure",
@@ -349,9 +352,9 @@ async def chat(body: Chat, request: Request):
             while (chunk := await queue.get()) is not None:
                 yield chunk
         finally:
-            if not task.done():
-                task.cancel()
-            await asyncio.gather(task, return_exceptions=True)
+            # Finish an accepted turn before releasing its account lock, even
+            # when the client stops reading the stream.
+            await asyncio.shield(asyncio.gather(task, return_exceptions=True))
 
     return StreamingResponse(
         generate(),
