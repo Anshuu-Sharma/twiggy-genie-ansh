@@ -123,7 +123,7 @@ INGREDIENT = re.compile(
     + r")\b"
 )
 PREFIX = re.compile(
-    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react(?:s|ed)?(?: badly| severely| strongly)?|(?:have|has) (?:a |an )?(?:bad |severe |allergic )?reaction) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|stay away from|steer clear of|leave out|omit|(?:doesn't|does not|shouldn't|should not|must not) (?:contain|include|have)|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
+    r"\b(?:can(?:not| not|'t) (?:eat|have|tolerate|consume)|(?:don't|do not|never) (?:eat|consume)|(?:sensitive|intolerant|allergic|anaphylactic|react(?:s|ed)?(?: badly| severely| strongly)?|(?:have|has) (?:a |an )?(?:bad |severe |allergic )?reaction) to|my allerg(?:ens?|ies|y) (?:are|is)|allerg(?:y|ies) to|free (?:of|from)|must avoid|cut out|keep away from|stay clear of|stay away from|steer clear of|leave out|omit|(?:doesn't|does not|shouldn't|should not|must not) (?:contain|include|have)|avoid(?:ing)?|exclud(?:e|ing)|without|bina|no(?!\s+(?:more than|later than)))\b\s*|\b(?:allergens?|allerg(?:y|ies))\s*:\s*",
     re.I,
 )
 END = re.compile(
@@ -139,7 +139,7 @@ REACTION = (
 )
 SUFFIX = re.compile(
     r"\b([\w-]+(?:[ -]nuts?)?)\s*[- ](?:free|allerg(?:y|ies)|intoleran(?:t|ce)|sensitivity|nahi"
-    r"|(?:makes?|gets?) me sick|(?:is|are) (?:forbidden|off[- ]limits|a no[- ]go)|"
+    r"|(?:makes?|gets?) (?:me|us) (?:sick|ill)|(?:doesn't|does not|don't|do not) agree with (?:me|us)|(?:is|are) (?:out of the question|a trigger for (?:me|us))|(?:is|are) (?:forbidden|off[- ]limits|a no[- ]go)|"
     + REACTION
     + r")\b"
 )

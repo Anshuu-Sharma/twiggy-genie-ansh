@@ -21,6 +21,7 @@ from store import (
     CITIES,
     Problem,
     Profile,
+    allow_auth_attempt,
     connect,
     create,
     digest,
@@ -117,7 +118,16 @@ class Credentials(BaseModel):
 
 
 @app.post("/api/auth/signup")
-def signup(body: Credentials):
+def signup(body: Credentials, request: Request):
+    host = request.client.host if request.client else "unknown"
+    if not allow_auth_attempt("signup", host, 60) or not allow_auth_attempt(
+        "signup", body.email.casefold()
+    ):
+        raise HTTPException(
+            429,
+            "Too many attempts. Try again in five minutes.",
+            headers={"Retry-After": "300"},
+        )
     try:
         return create(body.profile, body.email.casefold(), body.password)
     except Exception as e:
@@ -127,7 +137,16 @@ def signup(body: Credentials):
 
 
 @app.post("/api/auth/login")
-def login(body: Credentials):
+def login(body: Credentials, request: Request):
+    host = request.client.host if request.client else "unknown"
+    if not allow_auth_attempt("login", host, 60) or not allow_auth_attempt(
+        "login", body.email.casefold()
+    ):
+        raise HTTPException(
+            429,
+            "Too many attempts. Try again in five minutes.",
+            headers={"Retry-After": "300"},
+        )
     try:
         return create(body.profile, body.email.casefold(), body.password, True)
     except Problem:

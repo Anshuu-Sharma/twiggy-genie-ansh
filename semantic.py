@@ -15,8 +15,8 @@ class Intent(BaseModel):
     max_price: int | None = Field(None, ge=0)
     max_eta: int | None = Field(None, ge=1)
     quantity: int = Field(1, ge=1, le=99)
-    min_spice: int = Field(1, ge=1, le=5)
-    max_spice: int = Field(5, ge=1, le=5)
+    min_spice: int = Field(0, ge=0, le=5)
+    max_spice: int = Field(5, ge=0, le=5)
     cuisine: str | None = None
 
 

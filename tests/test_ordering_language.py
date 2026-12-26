@@ -265,3 +265,11 @@ def test_relative_counts_need_an_unambiguous_comparison():
     assert quantity_edit("3 servings more than this") == ("add", 3, "")
     assert quantity_edit("2 fewer than 10") is None
     assert quantity_edit("1 more than that if cheap") is None
+
+
+def test_indirect_intolerances():
+    from ordering_language import exclusions
+
+    assert "dairy" in exclusions("milk doesn't agree with me")[0]
+    assert "soy" in exclusions("keep away from soy")[0]
+    assert exclusions("sesame makes us ill")[1]

@@ -49,6 +49,33 @@ def ordinal_indices(text, size):
     return list(dict.fromkeys(size - 1 if ORDINAL[k] < 0 else ORDINAL[k] for k in keys))
 
 
+# Parse the whole selection. Extra clauses, negation, and conditions cannot
+# be stripped away to turn a question into a cart write.
+SELECT_OFFER = re.compile(
+    r"(?:(?:can|could|would|will) you )?(?:please |kindly )?"
+    r"(?:(?:add|choose|pick|select|take|order|get me|give me|go with|i want|"
+    r"(?:i|we)(?:'ll| will) (?:take|go with|have)|(?:put|place|pop|drop|throw|stick)(?= .+ (?:in|into|to) (?:my |the |our )?(?:cart|basket|bag))) )?"
+    r"(?:(?:\d+|one)(?: (?:portions?|plates?|servings?))?(?: of)? )?"
+    r"(?:the )?(?:" + "|".join(ORDINAL) + r")(?: one| option| item| dish)?"
+    r"(?: (?:in|into|to) (?:my |the |our )?(?:cart|basket|bag))?(?:,? please)?"
+)
+
+
+def alternative_requested(text):
+    """A conversational change of dish should offer replacements for review."""
+    if read_only(text) or re.search(
+        r"\b(?:also|as well|another|extra|keep|alongside|not|plus)\b", text
+    ):
+        return False
+    return bool(
+        re.search(
+            r"\b(?:instead(?: please)?$|(?:switch|change|swap) (?:it |that |this )?(?:to|for)|"
+            r"(?:changed (?:my|our) mind|(?:i|we)(?:'d| would) rather)\b)",
+            text,
+        )
+    )
+
+
 def describe(item):
     return f"{item['name']} (₹{item['price']} each, {item['eta']} min, spice {item['spice_level']}/5)"
 

@@ -47,6 +47,7 @@ The timeline in `web/orders.js` uses the order status received from the server. 
 | meal_rules | One row per owner with current meal exclusions, dietary category, rupee and minute limits, and any ingredient the catalog cannot verify. |
 | quotes | Random confirmation ID, owner foreign key, reviewed cart version, total, expiry and first high-value approval flag. |
 | orders | Order ID, owner, unique quote foreign key, creation time, immutable JSON snapshot and optional cancellation time. Indexed by owner and time. |
+| auth_attempts | Hashed operation, identity and five-minute window with an atomic attempt count. |
 | daily_model_calls | UTC date primary key and atomic request count. Shared by all production workers. |
 
 A group link grants permission to view menu options and add items subject to the host's profile and budget. It exposes no bearer credential and gives no checkout permissions. Issuing another link rotates the old key.
@@ -83,3 +84,12 @@ The controller separates what to find from the constraints on it. A budget canno
 External MCP searches and additions tighten meal-level safety limits before returning results. Changes invalidate existing quotes. Cart and order code reads those rules again from storage. Genie has already declared the user's full budget before it computes the amount left for a new line. An internal ASGI scope flag keeps this temporary search amount from replacing the full budget. The flag is not a tool parameter or request header. Both paths enforce the same stored constraints.
 
 External catalog calls price each requested quantity with the current bag. An optional `replace_id` excludes exactly one existing line for a hypothetical swap. This read leaves the cart unchanged. The server rechecks the actual write against the current cart, independent of the earlier search.
+
+
+## Discovery and conversational edits
+
+The supplied catalog has 430 dishes with spice level zero. Search, menu discovery and the MCP schema accept levels 0 through 5. Explicit spice filters narrow that range. A test compares every open menu against its source IDs for a profile without dietary restrictions.
+
+A selection must resolve to a displayed option. Questions and conditional instructions stay read-only. A conversational change of dish proposes options and binds a replacement to the current cart version. With multiple lines Genie asks which line to change. Selection after a concurrent edit requires another review. The commerce transaction checks the expected version again before changing the bag. Gemini cannot authorize checkout.
+
+Each fresh demo browser session receives a separate evaluation identity. Login and signup reserve attempts before password hashing. Within each five-minute window, each operation allows 10 attempts per normalized email and 60 per connecting host. Both SQLite and PostgreSQL enforce atomic increments. Shared proxy addresses may group clients together. The evaluation endpoint stays separate from password login.

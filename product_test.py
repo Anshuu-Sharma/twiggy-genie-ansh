@@ -29,6 +29,28 @@ def accessibility(page, screen):
         raise AssertionError((screen, overflow))
 
 
+def isolated_demos(browser):
+    seen = set()
+    for preset, city, diet in (
+        ("veg", "Bengaluru", "veg"),
+        ("egg", "Mumbai", "eggetarian"),
+        ("veg", "Bengaluru", "veg"),
+    ):
+        context = browser.new_context()
+        page = context.new_page()
+        with page.expect_response(lambda r: r.url.endswith("/api/me")) as response:
+            page.goto(URL + "/?demo=" + preset)
+        state = response.value.json()
+        assert (state["profile"]["city"], state["profile"]["diet"]) == (city, diet)
+        assert not state["cart"]["items"] and not state["orders"]
+        token = page.evaluate("sessionStorage.getItem('twiggy.token')")
+        assert token and token not in seen
+        seen.add(token)
+        assert "demo=" not in page.url
+        context.close()
+    print("PASS distinct demo sessions with empty carts and preset diets")
+
+
 def ready(page):
     page.goto(URL, wait_until="domcontentloaded", timeout=60000)
     expect(page.locator("#nearby-list .kitchen-row").first).to_be_visible(timeout=60000)
@@ -235,6 +257,7 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(
             executable_path=str(chrome) if chrome.exists() else None, headless=True
         )
+        isolated_demos(browser)
         desktop(browser)
         high_value(browser)
         responsive(browser)

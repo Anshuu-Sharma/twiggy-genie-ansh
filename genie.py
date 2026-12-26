@@ -107,7 +107,7 @@ def constraints(t, old):
     elif re.search(r"\bveg(?:etarian)?\b", re.sub(r"non[- ]?veg", "", t)):
         fields["diet"] = "veg"
     if re.search("less spicy|not spicy|mild|kam teekha|light", t):
-        fields.update(min_spice=1, max_spice=3)
+        fields.update(min_spice=0, max_spice=3)
     elif re.search("spicy|teekha|tikha|teekhi", t):
         fields.update(min_spice=4, max_spice=5)
     avoid, _, _ = exclusions(t)
@@ -608,6 +608,7 @@ class Turn:
         s["fields"] = fields
         amount = portion_count(t)
         offered = s.get("offers", [])
+        original_text = t
         t = frame.subject
         if (
             items
@@ -648,12 +649,7 @@ class Turn:
             selected = offered[idx]
             s["focus"] = idx
             chosen_count = selection_count(t)
-            purchase = re.fullmatch(
-                r"(?:(?:please )?(?:add|choose|select|take|order|get me|give me|(?:(?:i|we)(?:'ll| will) )?(?:take|go with|have)|i want) )?"
-                r"(?:(?:\d+|one)(?: (?:portions?|plates?|servings?))?(?: of)? )?"
-                r"(?:the )?(?:first|second|third|1st|2nd|3rd)(?: one| option| item| dish)?(?: (?:to|into) (?:my |the )?(?:cart|bag))?(?: please)?",
-                t,
-            )
+            purchase = reasoning.SELECT_OFFER.fullmatch(t)
             if not purchase or inspection or cautious:
                 count = chosen_count or 1
                 detail = f"{selected['name']} ({selected['veg_type']}) costs ₹{selected['price'] * count} for {count} portion{'s' if count != 1 else ''}. Estimated delivery is {selected['eta']} minutes."
@@ -793,6 +789,11 @@ class Turn:
                 and s.get("swap")
                 and any(i["id"] == dish_id for i in offered)
             ):
+                if s.get("swap_version") != cart["version"]:
+                    return dict(
+                        kind="clarify",
+                        text="Your cart changed. Which item should I replace now?",
+                    )
                 mode = "replace"
             await self.call(
                 "add_to_cart",
@@ -865,8 +866,8 @@ class Turn:
             amount = original[0]["quantity"]
             if "less spicy" in t:
                 fields["max_spice"] = original[0]["spice_level"] - 1
-                if fields["max_spice"] < 1:
-                    fields["max_spice"] = 1
+                if fields["max_spice"] < 0:
+                    fields["max_spice"] = 0
                     return dict(
                         kind="unavailable",
                         text="That’s already the mildest spice level.",
@@ -894,6 +895,27 @@ class Turn:
                     text="I couldn't find that restaurant in the catalog. Would you like to try another restaurant?",
                 )
         requested = keywords(t)
+        # Bind a suggested change to the original line and cart revision.
+        # Show candidates first, even if the request also mentions ordering.
+        proposed_swap = bool(
+            items
+            and requested
+            and not swap
+            and reasoning.alternative_requested(original_text)
+        )
+        if proposed_swap:
+            if len(items) != 1:
+                s["offers"] = []
+                return dict(
+                    kind="clarify", text="Which item in your cart should I replace?"
+                )
+            old = items[0]
+            amount = (
+                portion_count(t)
+                if re.search(r"\b(?:one|\d+) (?:plates?|portions?|servings?)\b", t)
+                or amount > 1
+                else old["quantity"]
+            )
         if semantic.family_hint(t) and requested not in semantic.DISH_NAMES:
             requested = ""
         if requested == "bowl" and re.search(r"\bbowls? of\b", t):
@@ -1060,6 +1082,8 @@ class Turn:
         args = dict(
             fields, query=requested, cuisine=cuisine, quantity=amount, limit=500
         )
+        if proposed_swap:
+            s["swap"] = old["id"]
         retained = [i for i in items if i["id"] != s.get("swap")]
         for line in retained:
             if not c.compatible(
@@ -1132,6 +1156,8 @@ class Turn:
             if len(offers) == 3:
                 break
         s["offers"] = offers
+        if s.get("swap"):
+            s["swap_version"] = cart["version"]
         s.pop("focus", None)
         s["search"] = {
             "restaurant_id": named,
@@ -1151,6 +1177,7 @@ class Turn:
         )
         if (
             not inferred
+            and not proposed_swap
             and not alternatives
             and not browsing
             and not cautious
@@ -1175,7 +1202,11 @@ class Turn:
             )
             + "Here’s what matches in "
             + self.profile["city"]
-            + ". Choose a dish to see the full cart.",
+            + (
+                f". Choose a dish to replace {old['name']}."
+                if proposed_swap
+                else ". Choose a dish to see the full cart."
+            ),
         )
 
     async def respond(self, *args):

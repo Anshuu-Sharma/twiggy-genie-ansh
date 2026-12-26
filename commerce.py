@@ -162,7 +162,7 @@ def search(
     max_price=None,
     min_rating=0,
     max_eta=None,
-    min_spice=1,
+    min_spice=0,
     max_spice=5,
     quantity=1,
     limit=60,

@@ -121,6 +121,8 @@ def init():
             id TEXT PRIMARY KEY, owner TEXT REFERENCES users(id), quote TEXT UNIQUE REFERENCES quotes(id),
             created REAL, snapshot TEXT NOT NULL, cancelled REAL);
         CREATE INDEX IF NOT EXISTS history ON orders(owner,created);
+        CREATE TABLE IF NOT EXISTS auth_attempts(
+            bucket TEXT PRIMARY KEY, window_start INTEGER NOT NULL, attempts INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS daily_model_calls(day TEXT PRIMARY KEY, calls INTEGER NOT NULL);
         CREATE TABLE IF NOT EXISTS meal_rules(owner TEXT PRIMARY KEY REFERENCES users(id), rules TEXT NOT NULL);
         """)
@@ -195,6 +197,20 @@ def reserve_model_call():
             (day,),
         ).fetchone()
     return bool(row)
+
+
+def allow_auth_attempt(operation, identity, limit=10):
+    """Reserve a slot before doing expensive password work across workers."""
+    window = int(time.time()) // 300
+    with connect(True) as db:
+        db.execute("DELETE FROM auth_attempts WHERE window_start < ?", (window,))
+        row = db.execute(
+            """INSERT INTO auth_attempts(bucket, window_start, attempts) VALUES(?,?,1)
+               ON CONFLICT(bucket) DO UPDATE SET attempts=auth_attempts.attempts+1
+               WHERE auth_attempts.attempts < ? RETURNING attempts""",
+            (digest(f"{operation}:{identity}:{window}"), window, limit),
+        ).fetchone()
+    return row is not None
 
 
 def create(profile, email=None, password=None, login=False):

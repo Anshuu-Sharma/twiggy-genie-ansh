@@ -807,3 +807,56 @@ def test_excluded_allergen_is_visible_when_no_match(signed_http):
     with signed_http(token) as client:
         result = chat_result(client, message="Find rava upma from Chaat Hub 1")
         assert result["kind"] == "unavailable" and "gluten" in result["text"]
+
+
+def test_default_menus_cover_whole_open_catalog():
+    for city in store.CITIES:
+        uid, _ = account(city=city)
+        for rid, restaurant in c.restaurants.items():
+            if restaurant["city"] != city or not restaurant["is_open"]:
+                continue
+            menu = c.search(uid, restaurant_id=rid)
+            assert {d.id for d in menu.dishes} == {
+                d["id"] for d in c.dishes.values() if d["restaurant_id"] == rid
+            }
+
+
+def test_polite_selection_and_negation(signed_http):
+    _, token = account(diet="veg")
+    with signed_http(token) as client:
+        options = chat_result(client, message="Show me dosas")["offers"]
+        assert not chat_result(
+            client, message="Don't put the second one into our basket"
+        )["cart"]["items"]
+        reply = chat_result(
+            client, message="Would you please drop the second option into our basket?"
+        )
+        assert reply["kind"] == "preview"
+        assert reply["cart"]["items"][0]["id"] == options[1]["id"]
+
+
+@pytest.mark.parametrize("intervening_edit", [True, False])
+def test_conversational_replacement(signed_http, intervening_edit):
+    uid, token = account(diet="veg")
+    with signed_http(token) as client:
+        before = chat_result(client, message="Order two idlis")["cart"]
+        options = chat_result(client, message="Could we switch to dosa instead?")
+        assert options["kind"] == "offers" and options["cart"] == before
+        if intervening_edit:
+            c.edit(uid, before["items"][0]["id"], 1)
+        reply = chat_result(client, message="Add the first")
+        (line,) = reply["cart"]["items"]
+        if intervening_edit:
+            assert line["id"] == before["items"][0]["id"] and line["quantity"] == 3
+        else:
+            assert line["id"] == options["offers"][0]["id"] and line["quantity"] == 2
+            assert reply["kind"] == "preview"
+
+
+def test_auth_throttle_is_scoped_and_expires(monkeypatch):
+    monkeypatch.setattr(store.time, "time", lambda: 3000)
+    assert store.allow_auth_attempt("login", "same", 1)
+    assert not store.allow_auth_attempt("login", "same", 1)
+    assert store.allow_auth_attempt("login", "other", 1)
+    monkeypatch.setattr(store.time, "time", lambda: 3300)
+    assert store.allow_auth_attempt("login", "same", 1)

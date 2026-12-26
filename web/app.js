@@ -786,7 +786,17 @@ async function boot() {
     return;
   }
   config = await api("/api/config");
-  if (!token) setToken((await api("/api/eval/token", {})).token);
+  // Demo links create fresh profiles, never shared credentials or carts.
+  const url = new URL(location.href);
+  const demo = new Map([
+    ["veg", { city: "Bengaluru", diet: "veg" }],
+    ["egg", { city: "Mumbai", diet: "eggetarian" }],
+  ]).get(url.searchParams.get("demo"));
+  if (!token) setToken((await api("/api/eval/token", demo || {})).token);
+  if (demo) {
+    url.searchParams.delete("demo");
+    history.replaceState(null, "", url);
+  }
   let me;
   try {
     me = await refresh();
