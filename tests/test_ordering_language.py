@@ -297,3 +297,14 @@ def test_declines_do_not_suppress_dietary_exclusions():
     }
     assert quantity_edit(normalize_request("teen aur kar do")) == ("add", 3, "")
     assert quantity_edit(normalize_request("do kam kar do")) == ("subtract", 2, "")
+
+
+def test_summary_with_and_without_question_prefix():
+    from ordering_language import asks_for_summary
+
+    for q in (
+        "show me my cart",
+        "tell me the total",
+        "please remind me which dishes are left in our bag",
+    ):
+        assert asks_for_summary(q)

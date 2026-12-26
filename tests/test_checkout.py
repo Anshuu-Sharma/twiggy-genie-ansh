@@ -912,3 +912,39 @@ def test_cart_recall_after_refused_swap(signed_http):
         for q in ("What remains in my cart?", "What's still in the bag?"):
             b = chat_result(client, message=q)
             assert b["cart"] == a["cart"] and "biryani" in b["text"].lower()
+
+
+def test_hindi_discovery_and_scoped_edit(signed_http):
+    _, token = account(city="Pune", diet="veg", budget=650)
+    with signed_http(token) as client:
+        a = chat_result(client, message="Kuch teekha chahiye, 300 rupaye se kam")
+        assert a["offers"] and not a["cart"]["items"]
+        b = chat_result(client, message="Show me pav bhaji below 220 rupees.")
+        assert b["offers"] and all(d["price"] < 220 for d in b["offers"])
+        assert chat_result(client, message="Add two of the first")["kind"] == "error"
+        chat_result(client, action="clear")
+        initial = chat_result(
+            client,
+            message="Mujhe do plate pav bhaji chahiye bina moongfali ke, please.",
+        )
+        assert initial["cart"]["items"][0]["quantity"] == 2
+        c1 = chat_result(client, message="Sirf ek kar do")
+        assert c1["kind"] == "preview" and c1["cart"]["items"][0]["quantity"] == 1
+        d = chat_result(
+            client, message="Could you remind me what's still in our basket?"
+        )
+        assert "pav bhaji" in d["text"].lower()
+        assert (
+            chat_result(client, message="No, please don't go ahead.")["kind"]
+            == "declined"
+        )
+        assert chat_result(client, message="Make it two portions")["kind"] == "preview"
+
+
+def test_estimate_after_polite_quantity_revision(signed_http):
+    _, token = account(city="Chennai", diet="veg", budget=1300)
+    with signed_http(token) as client:
+        chat_result(client, message="Order two millet khichdis for us.")
+        b = chat_result(client, message="Actually I only need one portion.")
+        c1 = chat_result(client, message="What if we needed three instead?")
+        assert b["cart"] == c1["cart"] and str(3 * b["cart"]["total"]) in c1["text"]

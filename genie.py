@@ -1158,8 +1158,8 @@ class Turn:
             "quantity": amount,
         }
         wants_add = bool(
-            re.search(r"\b(order|get me|add|chahiye|mangao|lao)\b", t)
-            or (requested and amount > 1)
+            re.search(r"\b(order|get me|add|mangao|lao)\b", t)
+            or (requested and (amount > 1 or re.search(r"\bchahiye\b", t)))
         )
         browsing = bool(
             re.search(

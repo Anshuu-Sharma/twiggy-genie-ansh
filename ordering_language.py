@@ -321,7 +321,7 @@ def declines_checkout(text):
         re.fullmatch(
             r"(?:(?:no|nope|nahi|stop|please|thanks|thank you|never mind)[,;.! ]+)*"
             r"(?:no|nope|nahi|stop|never mind|cancel (?:the )?checkout|"
-            r"(?:do not|don't|never) (?:place|confirm|submit|send|process|finalize|order|checkout|check out|proceed)"
+            r"(?:do not|don't|never) (?:place|confirm|submit|send|process|finalize|order|checkout|check out|proceed|go ahead|go through|continue|go forward|buy|pay)(?: with)?"
             r"(?: (?:it|that|this|(?:(?:my|the|this|that) )?order))?)"
             r"(?:[, ]+(?:please|yet|now|thanks|thank you|for now))*",
             text,
@@ -368,6 +368,8 @@ def normalize_preferences(text):
 
 def quantity_edit(text):
     """Parse a complete cart instruction. Never treat a price or ETA as a count."""
+    # Hindi focus particles mark a count, not a second dish or price.
+    text = re.sub(r"^(?:bas|sirf|just|only) (?=\d+ (?:aur|kam|kar)\b)", "", text)
     relative = re.fullmatch(
         r"(?:please )?(\d{1,2}) (aur|kam)(?: kar(?: do| dena)?)?(?: please)?",
         text,
@@ -537,6 +539,11 @@ def selection_count(text):
 
 
 def asks_for_summary(text):
+    text = re.sub(
+        r"^(?:(?:can|could|would|will) you )?(?:please )?(?:remind|tell|show|read back to) (?:me|us)[, ]+(?=what|which)",
+        "",
+        text,
+    )
     if re.fullmatch(
         r"(?:please )?(?:what|which (?:items|dishes|things))"
         r"(?:'s| (?:is|are|remains?|stays?))(?: still| currently| left| remaining)*"

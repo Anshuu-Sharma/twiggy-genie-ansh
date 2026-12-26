@@ -12,7 +12,7 @@
       "prompt": "Could you find me savory Indian crepes, please",
       "target": "dosa",
       "city": "Bengaluru",
-      "seconds": 0.318,
+      "seconds": 0.33,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -26,7 +26,7 @@
       "prompt": "Fermented lentil cr\u00eapes please",
       "target": "dosa",
       "city": "Bengaluru",
-      "seconds": 0.312,
+      "seconds": 0.292,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -40,7 +40,7 @@
       "prompt": "I fancy thin crisp pancakes made with fermented batter",
       "target": "dosa",
       "city": "Bengaluru",
-      "seconds": 0.304,
+      "seconds": 0.301,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -54,7 +54,7 @@
       "prompt": "Steamed fermented lentil cakes please",
       "target": "idli",
       "city": "Bengaluru",
-      "seconds": 0.285,
+      "seconds": 0.297,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -68,7 +68,7 @@
       "prompt": "Where can I get steamed savoury cakes from the south?",
       "target": "idli",
       "city": "Bengaluru",
-      "seconds": 0.311,
+      "seconds": 0.314,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -82,7 +82,7 @@
       "prompt": "I'd like fluffy steamed fermented batter cakes",
       "target": "idli",
       "city": "Bengaluru",
-      "seconds": 0.29,
+      "seconds": 0.313,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -96,7 +96,7 @@
       "prompt": "Find me a savoury semolina porridge",
       "target": "upma",
       "city": "Bengaluru",
-      "seconds": 0.306,
+      "seconds": 0.293,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -110,7 +110,7 @@
       "prompt": "Anything made with roasted semolina and vegetables?",
       "target": "upma",
       "city": "Bengaluru",
-      "seconds": 0.287,
+      "seconds": 0.305,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -124,7 +124,7 @@
       "prompt": "Can you suggest savoury semolina cooked with mustard seeds?",
       "target": "upma",
       "city": "Bengaluru",
-      "seconds": 0.311,
+      "seconds": 0.294,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -138,7 +138,7 @@
       "prompt": "Lentil doughnuts please",
       "target": "vada",
       "city": "Bengaluru",
-      "seconds": 0.289,
+      "seconds": 0.303,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -152,7 +152,7 @@
       "prompt": "Can I get crunchy savoury lentil rings?",
       "target": "vada",
       "city": "Bengaluru",
-      "seconds": 0.298,
+      "seconds": 0.293,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -166,7 +166,7 @@
       "prompt": "I'd like crisp doughnuts made of black gram",
       "target": "vada",
       "city": "Bengaluru",
-      "seconds": 0.291,
+      "seconds": 0.287,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -180,7 +180,7 @@
       "prompt": "Can you suggest an aromatic layered basmati preparation?",
       "target": "biryani",
       "city": "Hyderabad",
-      "seconds": 0.297,
+      "seconds": 0.328,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -194,7 +194,7 @@
       "prompt": "Find me the classic layered basmati preparation with saffron",
       "target": "biryani",
       "city": "Hyderabad",
-      "seconds": 0.296,
+      "seconds": 0.331,
       "usage": {
         "attempts": 0,
         "tokens": 0,
@@ -208,7 +208,7 @@
       "prompt": "A fragrant basmati feast cooked in a sealed pot please",
       "target": "biryani",
       "city": "Hyderabad",
-      "seconds": 0.306,
+      "seconds": 0.299,
       "usage": {
         "attempts": 0,
         "tokens": 0,
