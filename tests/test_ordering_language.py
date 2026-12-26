@@ -273,3 +273,27 @@ def test_indirect_intolerances():
     assert "dairy" in exclusions("milk doesn't agree with me")[0]
     assert "soy" in exclusions("keep away from soy")[0]
     assert exclusions("sesame makes us ill")[1]
+
+
+def test_declines_do_not_suppress_dietary_exclusions():
+    from genie import normalize_request
+    from ordering_language import exclusions, quantity_edit
+
+    for message in (
+        "No thanks",
+        "Nope, don't confirm the order yet",
+        "Please do not submit this",
+    ):
+        assert normalize_request(message) == "no"
+    assert "dairy" in exclusions(normalize_request("No milk please"))[0]
+    assert (
+        "peanut"
+        in exclusions(normalize_request("No, do not place it. Avoid peanuts"))[0]
+    )
+    assert exclusions(normalize_request("bina til ke"))[1] == ["til"]
+    assert set(exclusions(normalize_request("dairy aur soy ke bina"))[0]) == {
+        "dairy",
+        "soy",
+    }
+    assert quantity_edit(normalize_request("teen aur kar do")) == ("add", 3, "")
+    assert quantity_edit(normalize_request("do kam kar do")) == ("subtract", 2, "")

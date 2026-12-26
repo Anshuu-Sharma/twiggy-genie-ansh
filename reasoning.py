@@ -218,12 +218,14 @@ def estimate(text, cart, remaining):
             else f"You're ₹{-remaining} over budget."
         )
     if not re.search(
-        r"\b(?:cost|total|bill|afford|how much|what if|would|price)\b", text
+        r"\b(?:cost|total|bill|afford|how much|what if|suppose|imagine|would|price)\b",
+        text,
     ):
         return None
     count = selection_count(text)
     number = re.search(
-        r"\b(?:it|that|to|were|had|for|ordered|made|need|want) (\d{1,3}|one)\b", text
+        r"\b(?:it|that|to|were|had|for|ordered|made|need(?:ed)?|want(?:ed)?|took|chose|got|bought|requested|selected) (\d{1,3}|one)\b",
+        text,
     )
     if number and not money_and_time(text):
         count = 1 if number[1] == "one" else int(number[1])

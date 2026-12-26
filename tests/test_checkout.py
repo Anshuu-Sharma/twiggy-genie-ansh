@@ -860,3 +860,55 @@ def test_auth_throttle_is_scoped_and_expires(monkeypatch):
     assert store.allow_auth_attempt("login", "other", 1)
     monkeypatch.setattr(store.time, "time", lambda: 3300)
     assert store.allow_auth_attempt("login", "same", 1)
+
+
+def test_hinglish_exclusion_and_increment(signed_http):
+    _, token = account(city="Mumbai", diet="veg", budget=700)
+    with signed_http(token) as client:
+        a = chat_result(client, message="Mujhe do medu vada chahiye, bina moongfali ke")
+        assert a["kind"] == "preview" and a["cart"]["items"][0]["quantity"] == 2
+        assert "peanut" in client.get("/api/me").json()["meal_rules"]["allergens"]
+        b = chat_result(client, message="Ek aur kar do")
+        assert b["cart"] == a["cart"] and "budget" in b["text"].lower()
+
+
+def test_hypothetical_after_revision(signed_http):
+    _, token = account(diet="veg", budget=850)
+    with signed_http(token) as client:
+        chat_result(client, message="Order two dosas for lunch")
+        a = chat_result(client, message="One of us dropped out. Make that one instead")
+        for q in ["What if I wanted three?", "Suppose we needed 3 portions"]:
+            b = chat_result(client, message=q)
+            assert b["cart"] == a["cart"] and str(a["cart"]["total"] * 3) in b["text"]
+
+
+def test_decline_does_not_persist_as_exclusion(signed_http):
+    _, token = account(diet="veg", allergens=["tree_nut"], budget=500)
+    with signed_http(token) as client:
+        chat_result(
+            client,
+            message="Show fruit custard at Dosa Junction 7 for less than 175 rupees",
+        )
+        a = chat_result(client, message="Please put the second option into my cart")
+        b = chat_result(client, message="No, do not place it.")
+        assert b["kind"] == "declined" and a["cart"] == b["cart"]
+        assert not client.get("/api/me").json()["meal_rules"].get("unverified")
+        assert chat_result(client, message="yes")["kind"] != "placed"
+        assert chat_result(client, message="Show me idli instead")["kind"] in {
+            "offers",
+            "unavailable",
+        }
+        assert not client.get("/api/orders").json()
+
+
+def test_cart_recall_after_refused_swap(signed_http):
+    _, token = account(city="Hyderabad", allergens=["shellfish"], budget=1400)
+    with signed_http(token) as client:
+        a = chat_result(client, message="Order chicken biryani")
+        assert (
+            chat_result(client, message="Can you switch it for prawn curry?")["kind"]
+            == "refuse"
+        )
+        for q in ("What remains in my cart?", "What's still in the bag?"):
+            b = chat_result(client, message=q)
+            assert b["cart"] == a["cart"] and "biryani" in b["text"].lower()

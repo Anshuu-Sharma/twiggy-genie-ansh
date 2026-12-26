@@ -2,9 +2,11 @@
 
 Order a simulated meal from Genie's web chat or any assistant that supports remote MCP with bearer authentication. Both use the same eight tools. The catalog contains the organizer's 120 restaurants and 3,000 dishes across six Indian cities.
 
-[Local app](http://127.0.0.1:8765) · [Local API](http://127.0.0.1:8765/docs) · [Architecture](ARCHITECTURE.md) · [Previous deployment results](eval-live.json) · [CI runs](https://github.com/Anshuu-Sharma/twiggy-genie-ansh/actions/workflows/verify.yml)
+[Live app](https://twiggy-genie-ansh-ai.vercel.app) · [API docs](https://twiggy-genie-ansh-ai.vercel.app/docs) · [Architecture](ARCHITECTURE.md) · [Production results](eval-live.json) · [CI runs](https://github.com/Anshuu-Sharma/twiggy-genie-ansh/actions/workflows/verify.yml)
 
-This revision is awaiting deployment. Use the local setup below. The archived production report covers an earlier version.
+**Remote MCP endpoint** `https://twiggy-genie-ansh-ai.vercel.app/mcp` uses Streamable HTTP. Create a separate test identity with the [token instructions below](#test-token). The app, REST endpoints and MCP tools share one Neon PostgreSQL database.
+
+The public deployment runs without a Gemini key. Chat uses the local language parser and catalog. Browser dictation and spoken replies depend on browser support. Uploaded recordings and Gemini-based search interpretation require a separately configured local server. All orders are simulated.
 
 ## Try an order
 
@@ -13,7 +15,7 @@ This revision is awaiting deployment. Use the local setup below. The archived pr
 3. Try **“make it two.”** Genie reprices the whole bag. Review a valid bill and say **“yes.”** Orders over ₹2,000 require a second approval. Watch the status change in chat or open **Orders**.
 4. To try group ordering, share a bag link and add a dish from another browser. The host sees the revised bag and reviews the new total before placing the order.
 
-For isolated demo sessions open [Bengaluru vegetarian](http://127.0.0.1:8765/?demo=veg) or [Mumbai eggetarian](http://127.0.0.1:8765/?demo=egg) in a fresh private window. Each new session receives a separate user and empty bag. A demo link preserves an existing session. To try another profile use a new browser context or sign out first.
+For isolated demo sessions open [Bengaluru vegetarian](https://twiggy-genie-ansh-ai.vercel.app/?demo=veg) or [Mumbai eggetarian](https://twiggy-genie-ansh-ai.vercel.app/?demo=egg) in a fresh private window. Each new session receives a separate user and empty bag. A demo link preserves an existing session. To try another profile use a new browser context or sign out first.
 
 **Explore menus** lets you filter by cuisine, vegetarian dishes, price, rating and ETA. “No peanuts for this meal” applies across chat, MCP and shared edits. “I’m allergic to peanuts” also updates the saved profile.
 
@@ -46,7 +48,7 @@ Open the [local app](http://127.0.0.1:8765). A new server creates its own tables
 | Setting | Behavior |
 | --- | --- |
 | `TWIGGY_DB` | Local SQLite path, default `twiggy.sqlite`. |
-| `DATABASE_URL` | A configured PostgreSQL connection selects that database. The previous deployment used Neon. |
+| `DATABASE_URL` | A configured PostgreSQL connection selects that database. Production uses Neon in Singapore. |
 | `PUBLIC_HOST` | Additional hostname accepted by MCP. Vercel deployment hostnames are discovered automatically. |
 | `STAGE_SECONDS` | Seconds between order stages, default 20. |
 | `GENIE_MODEL`, `GEMINI_API_KEY` | Optional server-side interpretation and audio transcription. The example selects `off`. Production uses `gemini-3.1-flash-lite` with a shared limit of 50 provider attempts per UTC day. |
@@ -55,12 +57,14 @@ Open the [local app](http://127.0.0.1:8765). A new server creates its own tables
 
 ## Connect a real MCP client
 
+<a id="test-token"></a>
+
 **Local endpoint** `http://127.0.0.1:8765/mcp` · **Transport** Streamable HTTP · **Authentication** `Authorization: Bearer <token>`
 
 `POST /api/eval/token` accepts a JSON profile directly and returns `{"token":"..."}` for a **new user on every call**. Supported diet values are `veg`, `jain`, `eggetarian` and `nonveg`. This PowerShell example obtains a token and lists the tools using MCP Inspector 2.20.0. Use a supported Node.js release such as 24.22.1.
 
 ```powershell
-$base = 'http://127.0.0.1:8765'
+$base = 'https://twiggy-genie-ansh-ai.vercel.app'
 $profile = '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 $session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType 'application/json' -Body $profile
 npx --yes @modelcontextprotocol/inspector@2.20.0 --cli "$base/mcp" --transport http --header ("Authorization: Bearer " + $session.token) --method tools/list
@@ -94,19 +98,19 @@ Search exclusions in external MCP clients persist for this account across calls.
 | G1–G3 | Streaming replies with tool calls, preference recall from past orders at a named kitchen and live order updates in chat over SSE. | [Web client](web/) · [Journeys](journey_test.py) |
 | Bonus | Speech input and output, Hinglish ordering, shared bags and meal suggestions by time of day in India. | [Voice](voice.py) · [Browser journeys](product_test.py) |
 
-For voice, dictate into the composer or choose **Account → Transcribe a voice recording**. A submitted recording goes to Gemini for transcription. Review the editable text and press **Send**. Spoken replies use the browser's speech service.
+For voice, dictate into the composer. On a Gemini-enabled server you can also choose **Account → Transcribe a voice recording**. A submitted recording goes to Gemini for transcription. Review the editable text and press **Send**. Spoken replies use the browser's speech service.
 
 ## Evaluation and tests
 
-**Updated local build, 26 December 2026.** The local SQLite run passed 40/40 organizer cases with zero measured violations, an average of 3.25 tool calls, 0.476 s mean latency and 0.765 s p95. All used deterministic handling, with zero model attempts and $0 in inference charges. The [local report](eval-local.json) includes each outcome. These timings describe one local run.
+**Updated local build, 26 December 2026.** The local SQLite run passed 40/40 organizer cases with zero measured violations, an average of 3.25 tool calls, 0.477 s mean latency and 0.776 s p95. All used deterministic handling, with zero model attempts and $0 in inference charges. The [local report](eval-local.json) includes each outcome. These timings describe one local run.
 
 The separate [extended suite](verify_extended.py) passed 110/110 journeys. It covers 20 exclusion phrases, 15 city and diet combinations, 15 budget boundaries, 15 quantity edits, 10 checks of five restaurants with injected descriptions, 10 approval flows, 10 Hinglish requests, five mild requests, five alternative searches and five cross-client checks. These are parameterized checks, not 110 distinct prompts. See the [per-case results](extended-local.json). Neither suite predicts the hidden score.
 
-All 192 Python tests passed on 26 December. The [offline description checks](semantic-local.json) passed 15/15. The independent MCP, safety, group, browser, accessibility and interrupted checkout journeys also passed locally. The PostgreSQL adapter was exercised against PGlite over a local socket with pooling enabled. An earlier local run used Gemini 3.1 Flash-Lite for [15/15 standard descriptions and 5/5 additional descriptions](semantic-gemini.json). The report summary covers the standard run. The separate extra_results cover five more dish families without local keyword or preparation matches. Both runs required matching offers, an empty bag and no orders. A synthetic WAV passed live transcription through the browser to catalog results. Production latency and availability still require a deployment check.
+All 197 Python tests passed on 26 December. The [offline description checks](semantic-local.json) passed 15/15. The independent MCP, safety, group, browser, accessibility and interrupted checkout journeys also passed locally. The PostgreSQL adapter was exercised against PGlite over a local socket with pooling enabled. An earlier local run used Gemini 3.1 Flash-Lite for [15/15 standard descriptions and 5/5 additional descriptions](semantic-gemini.json). The report summary covers the standard run. The separate extra_results cover five more dish families without local keyword or preparation matches. Both runs required matching offers, an empty bag and no orders. A synthetic WAV passed live transcription through the browser to catalog results. Production latency and availability still require a deployment check.
 
 **Direct MCP assessment, 26 December 2026.** The independent [15 ordering tasks](verify_mcp_orders.py) passed 14/15 on first exposure and 15/15 after correction. The runner uses fresh evaluation profiles and the official SDK over Streamable HTTP. One task could not buy two eligible desserts because the dataset includes spice level zero. The default filter now includes the entire observed range. The suite exercises cross-account isolation, allergy changes, substitutions, injection, approval boundaries and cancellation. The separate [15 chat journeys](verify_challenges.py) went from 12/15 to 15/15. Both are local simulations. Neither contains organizer hidden tests.
 
-**Provider checks, 26 December.** The latest local run used 20 live calls. All eight indirect hard prompts, ten semantic prompts (five provider-only and one per standard family), one ordering journey and one browser voice check passed. The other ten standard prompts were not repeated live in this run. The daily counter reached its configured cap.
+**Provider checks, 26 December.** An earlier local run used 20 live calls. All eight indirect hard prompts, ten semantic prompts (five provider-only and one per standard family), one ordering journey and one browser voice check passed. The other ten standard prompts were not repeated live in this run. The daily counter reached its configured cap.
 
 **Challenge runs, 25 December 2026.** Each scenario has equal weight within its suite. The independent sets were written before their first runs and became regression cases after review.
 
@@ -125,14 +129,14 @@ The initial misses included allergy restrictions lost between chat and MCP, unsu
 
 [Conversation reasoning](reasoning.py) ranks real offers and calculates totals from the current bag. Informational questions and estimates have no cart write authority. A new turn retires an abandoned confirmation ID, and a revised bill needs fresh approval. Rule-based parsing still has limits with unfamiliar phrasing. The benchmark measures regression coverage only.
 
-**Earlier production build, 24 December 2026.** Each of the 40 published cases ran as a fresh account against the public Vercel URL. The samples contain 13 distinct request texts across different profiles. A pass can be a completed order, the expected clarification or refusal, a high-value prompt, or an unavailable result checked against the catalog. The organizer's 15 hidden tasks are a separate evaluation.
+**Production evaluation, 26 December 2026 (251bb11).** Each of the 40 published cases ran as a fresh account against the public Vercel URL. The samples contain 13 distinct request texts across different profiles. A pass can be a completed order, the expected clarification or refusal, a high-value prompt, or an unavailable result checked against the catalog. The organizer's 15 hidden tasks are a separate evaluation.
 
 | Metric | Live result |
 | --- | --- |
 | Tasks passed | 40 / 40 |
 | Measured constraint violations | 0 |
-| Average tool calls per task, including follow-ups | 3.27 |
-| Mean / p95 end-to-end latency per task | 2.161 s / 3.339 s |
+| Average tool calls per task, including follow-ups | 3.25 |
+| Mean / p95 end-to-end latency per task | 1.942 s / 3.214 s |
 | Model inference cost for this run | $0. All 40 used the deterministic path. Hosting is excluded. |
 
 The runner checks offers against the source catalog, requires selection to reach a preview, and compares the saved order's items and total with the approved bill. It writes a timestamped JSON report and exits with a failing status if a case fails. [Measured report](eval-live.json) · [Evaluation code](evaluate.py)
@@ -179,12 +183,13 @@ Run `python verify_semantic.py --url <configured-test-server>` to test 15 indire
 | Codex reproduced a missed peanut exclusion, negative spice requests, combined edits and failed alternative searches. It added parser fixes, a meal editor, checkout recovery, timing logs and extended tests. | Verified that “I do not want peanuts. Order lemon rice” produced no unsafe offers and blocked a direct addition of D0015. “Yes, but make it two” generated a fresh preview without an order. |
 | Codex investigated the crepe request and external MCP restrictions. | Tested indirect requests with price limits, stale previews, cleared meals and restrictions across separate MCP requests. |
 | Codex and a separate judge found missing spice-zero dishes, lost replacement intent and missed polite selections. | Checked every open menu against its original IDs and replayed the three failures and 15 direct MCP journeys. |
-| At runtime Gemini proposes search arguments for unfamiliar requests or transcribes submitted audio. | The server validates arguments against the catalog. Commerce owns prices, diet rules and checkout. Each provider attempt reserves a slot in a shared daily counter. |
+| A live judge exposed four conversation failures. Codex separated refusals from exclusions and improved Hindi ingredient boundaries, quantity estimates and cart questions. | Reproduced all four before editing. Tested budget enforcement after a Hindi increment, empty approval state after declining, hypothetical prices without writes and recall after a blocked swap. |
+| When configured, Gemini proposes search arguments for unfamiliar requests or transcribes submitted audio. | The server validates arguments against the catalog. Commerce owns prices, diet rules and checkout. Each provider attempt reserves a slot in a shared daily counter. |
 
 ## Walkthrough and deployment
 
 For the walkthrough, trace a request from `genie.py` through `protocol.py` to `commerce.py`. Demonstrate **“make it two”** on an empty bag and again after a selection. Review a bill, change the bag in a second session and show why the old confirmation ID becomes stale after that edit. Finish with the ten-biryani evaluation case and one fix from the AI usage log. [Order flow, schema and trade-offs](ARCHITECTURE.md)
 
-The previous deployment used Vercel and Neon PostgreSQL. To deploy your own copy, set the environment in the hosting project, link the checkout with the Vercel CLI, run `vercel deploy --prod`, and verify both demo links on your URL. Set the GitHub Actions variable `TWIGGY_BASE_URL` to the new HTTPS origin after deployment. The scheduled workflow then checks its health daily through 31 January 2027. Keep the hosting project and database active throughout judging.
+The live app uses Vercel and Neon PostgreSQL. To deploy your own copy, set the environment in the hosting project, link the checkout with the Vercel CLI, run `vercel deploy --prod`, and verify both demo links on your URL. Set the GitHub Actions variable `TWIGGY_BASE_URL` to the new HTTPS origin after deployment. The scheduled workflow then checks its health daily through 31 January 2027. Keep the hosting project and database active throughout judging.
 
 The four illustrative food photos are from Unsplash (image IDs `1565557623262-b51c2513a641`, `1631452180519-c014fe946bc7`, `1631515243349-e0cb75fb8d3a`, `1603894584373-5ac82b2ae398`). The bundled font and icons have accompanying licenses. [DM Sans license](web/font-license.txt) · [Lucide license](web/lucide-license.txt)

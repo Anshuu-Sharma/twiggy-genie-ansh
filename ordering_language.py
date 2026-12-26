@@ -197,7 +197,7 @@ def exclusions(text):
                 avoid.add(match.lastgroup)
         residual = INGREDIENT.sub(" ", term)
         residual = re.sub(
-            r"\b(?:and|or|any|all|also|even|at|of|with|anything|containing|traces?|products?|strictly|whatsoever|either|the|a|an)\b",
+            r"\b(?:and|or|aur|ya|any|all|also|even|at|of|with|anything|containing|traces?|products?|strictly|whatsoever|either|the|a|an)\b",
             " ",
             residual,
         )
@@ -315,8 +315,26 @@ MILD = re.compile(
 )
 
 
+def declines_checkout(text):
+    """Only a complete refusal can bypass ingredient extraction."""
+    return bool(
+        re.fullmatch(
+            r"(?:(?:no|nope|nahi|stop|please|thanks|thank you|never mind)[,;.! ]+)*"
+            r"(?:no|nope|nahi|stop|never mind|cancel (?:the )?checkout|"
+            r"(?:do not|don't|never) (?:place|confirm|submit|send|process|finalize|order|checkout|check out|proceed)"
+            r"(?: (?:it|that|this|(?:(?:my|the|this|that) )?order))?)"
+            r"(?:[, ]+(?:please|yet|now|thanks|thank you|for now))*",
+            text,
+        )
+    )
+
+
 def normalize_preferences(text):
     text = text.replace("’", "'")
+    # Hindi "bina X ke" and "X ke bina" both scope the exclusion to X.
+    # Keep unknown ingredients in the clause for the normal safety check.
+    text = re.sub(r"\bbina\s+([\w -]+?)\s+ke\b", r"without \1;", text)
+    text = re.sub(r"\b([\w-]+(?: (?:aur|ya) [\w-]+)*) ke bina\b", r"without \1;", text)
     # A request to keep the bag intact is not an ingredient exclusion.
     text = re.sub(
         r"\bwithout (?:changing|editing|modifying|touching|updating|altering) (?:my |the )?(?:bag|cart|order)\b",
@@ -350,6 +368,12 @@ def normalize_preferences(text):
 
 def quantity_edit(text):
     """Parse a complete cart instruction. Never treat a price or ETA as a count."""
+    relative = re.fullmatch(
+        r"(?:please )?(\d{1,2}) (aur|kam)(?: kar(?: do| dena)?)?(?: please)?",
+        text,
+    )
+    if relative:
+        return ("add" if relative[2] == "aur" else "subtract"), int(relative[1]), ""
     # Conditional assent can request a fresh quote, never authorize payment.
     # Only strip a leading qualifier if a complete edit follows it.
     text = re.sub(
@@ -513,6 +537,13 @@ def selection_count(text):
 
 
 def asks_for_summary(text):
+    if re.fullmatch(
+        r"(?:please )?(?:what|which (?:items|dishes|things))"
+        r"(?:'s| (?:is|are|remains?|stays?))(?: still| currently| left| remaining)*"
+        r" (?:in|inside) (?:(?:my|our|the|this) )?(?:cart|bag|basket)(?: now| currently| right now| please)*",
+        text,
+    ):
+        return True
     return bool(
         re.search(
             r"\b(?:what(?:'s| is) (?:in |inside )?(?:my |the )?(?:bag|cart|bill|total)|"

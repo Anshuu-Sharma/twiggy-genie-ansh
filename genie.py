@@ -12,6 +12,7 @@ import semantic
 import commerce as c
 from ordering_language import (
     asks_for_summary,
+    declines_checkout,
     catalog_details,
     selection_count,
     SYMPTOM,
@@ -50,6 +51,8 @@ def moment():
 
 def normalize_request(text):
     text = normalize_preferences(text.strip().casefold().strip(" .?!"))
+    if declines_checkout(text):
+        return "no"
     for original, replacement in [
         ("shakahari", "vegetarian"),
         ("bina ", "without "),
@@ -84,10 +87,10 @@ def normalize_request(text):
         text,
     )
     text = re.sub(
-        r"\b(ek|do|teen|chaar|char|paanch|panch|chhe|saat|aath|nau|das)\b(?= kar\b|$)",
+        r"\b(ek|do|teen|chaar|char|paanch|panch|chhe|saat|aath|nau|das)\b(?= (?:kar|aur|kam)\b|$)",
         lambda m: (
             str(hindi[m[1]])
-            if text[m.end() :].startswith(" kar")
+            if text[m.end() :].startswith((" kar", " aur", " kam"))
             or re.search(r"(?:make it|make that|quantity(?: to)?) $", text[: m.start()])
             else m[1]
         ),
@@ -436,18 +439,7 @@ class Turn:
             }
         ):
             return await self.preview()
-        if t in {
-            "no",
-            "nope",
-            "nahi",
-            "never mind",
-            "no thanks",
-            "no thank you",
-            "stop",
-            "cancel checkout",
-            "don't place it",
-            "do not place it",
-        }:
+        if t == "no":
             return dict(
                 kind="declined", text="Nothing placed. You can keep editing your cart."
             )
