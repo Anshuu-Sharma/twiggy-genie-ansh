@@ -1094,6 +1094,12 @@ def test_distinct_group_dishes_and_over_budget_edit(signed_http):
     "request_text,expected",
     [
         ("Order a dosa each for me and my three cousins", 4),
+        ("Order two dosas each for three guests and one each for two guests", 8),
+        (
+            "Order a pair of dosas each for four diners plus three each for two guests",
+            14,
+        ),
+        ("Order two dosas each for three guests and one each for my friends", None),
         ("Order a dosa each for me, my wife and both kids", 4),
         (
             "Order dosas for six guests, half want one each and the other half want three each",

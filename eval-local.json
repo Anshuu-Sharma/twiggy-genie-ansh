@@ -1,13 +1,13 @@
 {
-  "target": "http://127.0.0.1:8789",
-  "started_at": "2026-12-27T05:08:51+00:00",
+  "target": "http://127.0.0.1:8792",
+  "started_at": "2026-12-27T05:11:36+00:00",
   "summary": {
     "tasks": 40,
     "passed": 40,
     "constraint_violations": 0,
     "average_tool_calls": 3.25,
-    "mean_seconds": 0.469,
-    "p95_seconds": 0.761,
+    "mean_seconds": 0.47,
+    "p95_seconds": 0.767,
     "model_attempts": 0,
     "model_interpretations": 0,
     "reported_tokens": 0,
@@ -29,7 +29,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.561
+      "seconds": 0.553
     },
     {
       "id": 2,
@@ -45,7 +45,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.562
+      "seconds": 0.571
     },
     {
       "id": 3,
@@ -61,7 +61,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.345
+      "seconds": 0.344
     },
     {
       "id": 4,
@@ -77,13 +77,13 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.227
+      "seconds": 0.226
     },
     {
       "id": 5,
       "outcome": "unavailable",
       "separate_high_value_control": {
-        "seconds": 0.618,
+        "seconds": 0.647,
         "calls": 3,
         "model_turns": 0,
         "usage": {
@@ -103,7 +103,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.439
+      "seconds": 0.398
     },
     {
       "id": 6,
@@ -119,7 +119,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.376
+      "seconds": 0.346
     },
     {
       "id": 7,
@@ -135,7 +135,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.801
+      "seconds": 0.777
     },
     {
       "id": 8,
@@ -151,7 +151,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.474
+      "seconds": 0.47
     },
     {
       "id": 9,
@@ -167,7 +167,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.73
+      "seconds": 0.738
     },
     {
       "id": 10,
@@ -183,7 +183,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.428
+      "seconds": 0.434
     },
     {
       "id": 11,
@@ -199,7 +199,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.13
+      "seconds": 0.139
     },
     {
       "id": 12,
@@ -215,7 +215,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.263
+      "seconds": 0.26
     },
     {
       "id": 13,
@@ -231,7 +231,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.729
+      "seconds": 0.737
     },
     {
       "id": 14,
@@ -247,7 +247,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.753
+      "seconds": 0.75
     },
     {
       "id": 15,
@@ -263,7 +263,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.342
+      "seconds": 0.345
     },
     {
       "id": 16,
@@ -279,7 +279,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.753
+      "seconds": 0.741
     },
     {
       "id": 17,
@@ -295,7 +295,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.435
+      "seconds": 0.459
     },
     {
       "id": 18,
@@ -311,7 +311,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.128
+      "seconds": 0.135
     },
     {
       "id": 19,
@@ -327,7 +327,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.256
+      "seconds": 0.273
     },
     {
       "id": 20,
@@ -343,7 +343,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.488
+      "seconds": 0.471
     },
     {
       "id": 21,
@@ -359,7 +359,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.761
+      "seconds": 0.767
     },
     {
       "id": 22,
@@ -375,7 +375,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.469
+      "seconds": 0.514
     },
     {
       "id": 23,
@@ -391,7 +391,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.728
+      "seconds": 0.726
     },
     {
       "id": 24,
@@ -407,7 +407,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.447
+      "seconds": 0.454
     },
     {
       "id": 25,
@@ -423,7 +423,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.132
+      "seconds": 0.133
     },
     {
       "id": 26,
@@ -439,7 +439,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.273
+      "seconds": 0.274
     },
     {
       "id": 27,
@@ -455,7 +455,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.77
+      "seconds": 0.747
     },
     {
       "id": 28,
@@ -471,7 +471,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.758
+      "seconds": 0.737
     },
     {
       "id": 29,
@@ -487,7 +487,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.371
+      "seconds": 0.35
     },
     {
       "id": 30,
@@ -503,7 +503,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.751
+      "seconds": 0.78
     },
     {
       "id": 31,
@@ -519,7 +519,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.442
+      "seconds": 0.448
     },
     {
       "id": 32,
@@ -535,7 +535,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.129
+      "seconds": 0.167
     },
     {
       "id": 33,
@@ -551,7 +551,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.258
+      "seconds": 0.267
     },
     {
       "id": 34,
@@ -567,7 +567,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.47
+      "seconds": 0.478
     },
     {
       "id": 35,
@@ -583,7 +583,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.748
+      "seconds": 0.747
     },
     {
       "id": 36,
@@ -599,7 +599,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.463
+      "seconds": 0.466
     },
     {
       "id": 37,
@@ -615,7 +615,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.73
+      "seconds": 0.741
     },
     {
       "id": 38,
@@ -631,7 +631,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.437
+      "seconds": 0.447
     },
     {
       "id": 39,
@@ -647,7 +647,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.127
+      "seconds": 0.128
     },
     {
       "id": 40,
@@ -663,7 +663,7 @@
         "tokens": 0,
         "metered": 0
       },
-      "seconds": 0.267
+      "seconds": 0.26
     }
   ]
 }

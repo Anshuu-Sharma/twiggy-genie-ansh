@@ -190,7 +190,16 @@ def portion_count(text, dish_words=()):
 
     distributions = list(re.finditer(r"\b(?:each|apiece|per person)\b", rest))
     if len(distributions) > 1:
-        return None
+        # Evaluate explicitly separated allocations with their own headcounts.
+        # A missing headcount in any clause leaves the whole order ambiguous.
+        clauses = re.split(r"\s+(?:and|plus)\s+|,\s*", rest)
+        if len(clauses) != len(distributions) or any(
+            not re.search(r"\b(?:each|apiece|per person)\b", clause)
+            for clause in clauses
+        ):
+            return None
+        totals = [portion_count(clause, dish_words) for clause in clauses]
+        return None if None in totals else sum(totals)
     if distributions:
         each = distributions[0]
         count = preceding(each.start())
