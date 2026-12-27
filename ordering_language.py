@@ -144,6 +144,50 @@ def portion_count(text, dish_words=()):
         if count:
             allocations.append(count)
 
+    party = re.search(
+        r"\b(\d+) (?:of us|people|persons|guests|diners|friends|colleagues)\b", rest
+    )
+    # A split party needs both subgroup sizes and both serving counts.
+    remainder = re.search(
+        r"\b(?:the rest|the others|the remainder|everyone else|the other half)\b", rest
+    )
+    if remainder:
+        if not party:
+            return None
+        group_size = int(party[1])
+        left = rest[party.end() : remainder.start()]
+        subgroup = re.search(
+            r"\b(half|one third|a third|one quarter|a quarter|one|\d+)(?: of (?:them|us))? (?:want|wants|need|needs|will have|would like) ",
+            left,
+        )
+        if not subgroup:
+            return None
+        denominator = {
+            "half": 2,
+            "one third": 3,
+            "a third": 3,
+            "one quarter": 4,
+            "a quarter": 4,
+        }.get(subgroup[1])
+        if denominator and group_size % denominator:
+            return None
+        size = (
+            group_size // denominator
+            if denominator
+            else (1 if subgroup[1] == "one" else int(subgroup[1]))
+        )
+        first = atom.match(left, subgroup.end())
+        other = re.match(
+            r"\s+(?:want|wants|need|needs|will have|would like) ",
+            rest[remainder.end() :],
+        )
+        second = atom.match(rest, remainder.end() + other.end()) if other else None
+        if remainder[0] == "the other half" and size * 2 != group_size:
+            return None
+        if not first or not second or not 0 < size < group_size:
+            return None
+        return size * value(first) + (group_size - size) * value(second)
+
     distributions = list(re.finditer(r"\b(?:each|apiece|per person)\b", rest))
     if len(distributions) > 1:
         return None
@@ -159,14 +203,23 @@ def portion_count(text, dish_words=()):
         if companion and (companion[1].isdigit() or companion[2] == "is"):
             size = int(companion[1]) if companion[1].isdigit() else 1
             return fixed + (1 + size) * value(count)
-        party = re.search(
-            r"\b(\d+) (?:of us|people|persons|guests|diners|friends|colleagues)\b", rest
+        member = r"(?:(?:my|our|your|the) )?(?:(?:\d+|one|both) )?[a-z]+"
+        people = re.search(
+            rf"\bfor ({member}(?:,\s*{member})*(?:,? and {member})+)\b", rest
         )
+        if people:
+            sizes = []
+            for person in re.split(r",\s*(?:and )?| and ", people[1]):
+                number = re.search(r"\b(\d+)\b", person)
+                if "both" in person.split():
+                    sizes.append(2)
+                    continue
+                if not number and re.match(r"(?:my|our|your|the) .+s$", person):
+                    return None
+                sizes.append(int(number[1]) if number else 1)
+            return fixed + sum(sizes) * value(count)
         if party:
             return fixed + int(party[1]) * value(count)
-        people = re.search(rf"\bfor ({recipient}(?: and {recipient})+)\b", rest)
-        if people:
-            return fixed + len(people[1].split(" and ")) * value(count)
         return None
 
     if allocations:

@@ -1088,3 +1088,41 @@ def test_distinct_group_dishes_and_over_budget_edit(signed_http):
         assert (
             expensive["cart"] == first["cart"] and not client.get("/api/orders").json()
         )
+
+
+@pytest.mark.parametrize(
+    "request_text,expected",
+    [
+        ("Order a dosa each for me and my three cousins", 4),
+        ("Order a dosa each for me, my wife and both kids", 4),
+        (
+            "Order dosas for six guests, half want one each and the other half want three each",
+            12,
+        ),
+        ("Order a dosa each for me and my two cousins, please", 3),
+        (
+            "Order dosas for six diners, half of them want two and the rest want three",
+            15,
+        ),
+        (
+            "Order dosas for five diners, half of them want two and the rest want three",
+            None,
+        ),
+        (
+            "Order dosas for nine guests, three of them want one and the others want two",
+            15,
+        ),
+    ],
+)
+def test_counted_recipients_and_subgroups(signed_http, request_text, expected):
+    _, token = account(diet="veg", budget=10000)
+    with signed_http(token) as client:
+        r = chat_result(client, message=request_text)
+        if expected is None:
+            assert r["kind"] == "clarify" and not r["cart"]["items"]
+        else:
+            (line,) = r["cart"]["items"]
+            assert (
+                line["quantity"] == expected
+                and r["cart"]["total"] == line["price"] * expected
+            )
